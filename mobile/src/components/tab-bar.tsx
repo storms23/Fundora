@@ -48,7 +48,7 @@ function Item({ name, focused, onPress }: { name: TabName; focused: boolean; onP
           <Icon name={tab.icon!} size={21} color={color} />
         )}
       </View>
-      <Text style={[Type.meta, { color }]} numberOfLines={1}>
+      <Text style={[Type.meta, { color, textAlign: 'center' }]}>
         {tab.label}
       </Text>
     </Pressable>
@@ -85,7 +85,7 @@ export function TabBar({ state, emitter, navigateToTab, hidden }: Props & { hidd
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', paddingTop: Spacing.one, paddingHorizontal: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth },
   item: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  iconBox: { width: 56, height: 28, alignItems: 'center', justifyContent: 'center' },
+  iconBox: { width: '100%', maxWidth: 56, height: 28, alignItems: 'center', justifyContent: 'center' },
   pill: { borderRadius: 16 },
   art: { width: 21, height: 21 },
 });

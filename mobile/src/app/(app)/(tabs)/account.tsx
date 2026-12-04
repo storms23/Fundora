@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Avatar, Body, BrandBar, Button, Card, Heading, ListRow, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { MyInvitations } from '@/screens/onboarding/my-invitations';
 import { useSession } from '@/hooks/use-session';
 import { config } from '@/lib/config';
 import { confirmSignOut } from '@/screens/onboarding/sign-out';
@@ -29,6 +30,7 @@ export default function AccountScreen() {
           </View>
         </View>
       </Card>
+      <MyInvitations />
       <Heading>Projects and wallet</Heading>
       {user?.memberships.map((m) => (
         <ListRow

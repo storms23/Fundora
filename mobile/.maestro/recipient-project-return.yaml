@@ -1,0 +1,21 @@
+# Start with a signed-in synthetic recipient after successful wallet proof.
+# Supply PROJECT and STAGE (waiting or actionable). For actionable, seed a funded award before its claim cutoff.
+appId: com.fundora.app
+---
+- stopApp
+- launchApp
+- runFlow:
+    when:
+      true: ${STAGE == 'waiting'}
+    commands:
+      - tapOn: ".*Your sponsor will assign an award.*"
+      - assertVisible: ${PROJECT}
+      - assertVisible: "Your sponsor will assign an award."
+- runFlow:
+    when:
+      true: ${STAGE == 'actionable'}
+    commands:
+      - assertVisible: "Up next"
+      - assertVisible: ${PROJECT}
+      - assertVisible: "Submit by .*"
+      - tapOn: "Add evidence"

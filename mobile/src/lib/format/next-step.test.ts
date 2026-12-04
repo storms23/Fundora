@@ -1,6 +1,7 @@
 import type { Award } from '@/lib/api/schemas';
 
 import { nextStep } from './next-step';
+import { priorityAward } from '@/screens/projects/priority';
 
 const member = (user_id: string, role: string) => ({ user_id, role, active: true, public_wallet: 'G' });
 const base: Award = {
@@ -25,6 +26,18 @@ const base: Award = {
 const deadlines = { claim: '2026-12-01T00:00:00Z', review: '2026-12-08T00:00:00Z', payout: '2026-12-15T00:00:00Z' };
 const before = Date.parse('2026-11-20T00:00:00Z');
 const at = (iso: string) => Date.parse(iso);
+
+test('recipient home features the nearest actionable award and preserves pending outcomes', () => {
+  const soon = { ...base, id: 'soon', deadlines };
+  const later = { ...base, id: 'later', deadlines: { ...deadlines, claim: deadlines.review } };
+  const paid = { ...soon, status: 'PAID' };
+  const waiting = { ...soon, unresolved_operation: true };
+  const resume = { ...waiting, id: 'my-operation', my_open_operation: true };
+  expect(priorityAward([paid, base, later, soon], before)).toBe(soon);
+  expect(priorityAward([paid, waiting], before)).toBeUndefined();
+  expect(priorityAward([soon, resume], before)).toBe(resume);
+  expect(priorityAward([soon], at(deadlines.claim) + 1)).toBeUndefined();
+});
 
 test('a funded recipient is asked for evidence until the submission deadline, inclusive', () => {
   const funded = { ...base, deadlines };

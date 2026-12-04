@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 
@@ -13,6 +14,7 @@ import { confirmSignOut } from '@/screens/onboarding/sign-out';
  * otherwise this is /join, where accepting also creates the account.
  */
 export function JoinFlow({ signedIn = false }: { signedIn?: boolean }) {
+  const queryClient = useQueryClient();
   const { adopt, signOut } = useSession();
   const [code, setCode] = useState('');
   const [invite, setInvite] = useState<InvitePreview | null>(null);
@@ -61,6 +63,7 @@ export function JoinFlow({ signedIn = false }: { signedIn?: boolean }) {
       }
       const wallet: Href = `/onboarding/wallet?invite=${result.invite_id}`;
       if (signedIn) {
+        void queryClient.invalidateQueries({ queryKey: ['my-invitations'] });
         if (invite?.status === 'active' || invite?.status === 'awaiting_staff') setView('done');
         else router.replace(wallet);
         return;
@@ -70,7 +73,7 @@ export function JoinFlow({ signedIn = false }: { signedIn?: boolean }) {
       try {
         await adopt({ access_token, refresh_token, expires_at }, wallet);
       } catch {
-        throw new Error('Your account was created. Sign in, then enter this code again under Account.');
+        throw new Error('Your account was created. Sign in to continue your invitation.');
       }
     });
 
@@ -197,7 +200,7 @@ export function JoinFlow({ signedIn = false }: { signedIn?: boolean }) {
         {!pending
           ? signedIn
             ? 'Continue your existing wallet setup for this project.'
-            : 'Sign in with the account that accepted it, then enter this code again under Account.'
+            : 'Sign in with the account that accepted this invitation to continue.'
           : verifier
             ? 'Accept the role and complete wallet setup. Staff verifies the independent appointment.'
             : 'Accept this project role, then set up your wallet.'}
