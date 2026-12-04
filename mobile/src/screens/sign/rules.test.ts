@@ -11,7 +11,7 @@ const data = {
     replacement_candidates: [{ member_id: 'm2', username: 'v2', public_wallet: 'GNEW' }],
   },
   program: { payout_deadline: '2026-12-12T00:00:00Z' },
-  evidence: [{ id: 'e1' }],
+  evidence: [{ id: 'e1', revision: 1, digest: 'ab'.repeat(32) }],
 } as unknown as AwardDetail;
 
 const preview = (over: Partial<ChainPreview>) =>
@@ -44,6 +44,20 @@ test('a preview that differs from the choice is refused', () => {
   expect(mismatchReason(data, swap, 'REPLACE_VERIFIER', choiceFrom(data, undefined, 'm2'))).toBeNull();
   expect(mismatchReason(data, { ...swap, new_verifier_wallet: 'GEVIL' }, 'REPLACE_VERIFIER', { wallet: 'GNEW' })).not.toBeNull();
   expect(mismatchReason(data, { ...swap, new_verifier_wallet: null }, 'REPLACE_VERIFIER', {})).not.toBeNull();
+});
+
+
+test('SUBMIT preview is bound to the latest evidence revision and digest', () => {
+  const latest = data.evidence[0];
+  const matching = preview({
+    action: 'SUBMIT', evidence_revision: latest.revision, evidence_digest: latest.digest.toUpperCase(),
+  });
+  expect(mismatchReason(data, matching, 'SUBMIT', {})).toBeNull();
+  expect(mismatchReason(data, { ...matching, evidence_revision: 2 }, 'SUBMIT', {})).not.toBeNull();
+  expect(mismatchReason(data, { ...matching, evidence_digest: 'cd'.repeat(32) }, 'SUBMIT', {})).not.toBeNull();
+  expect(mismatchReason(data, preview({ action: 'SUBMIT' }), 'SUBMIT', {})).not.toBeNull();
+  expect(mismatchReason(data, { ...matching, evidence_digest: '' }, 'SUBMIT', {})).not.toBeNull();
+  expect(mismatchReason({ ...data, evidence: [] }, matching, 'SUBMIT', {})).not.toBeNull();
 });
 
 test('deployment must preserve the selected wallets, cutoffs and commitments', () => {

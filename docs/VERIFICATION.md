@@ -274,3 +274,7 @@ The local fundora/app-only branch integrates PR #14, the promotional site, invit
 - Mobile Jest passed 57 tests. Native signer and award contract host suites passed 23 and 28 tests, respectively. The signer review added a regression for recipient or verifier mismatches and deployment cutoffs. The mobile app exported an Android JavaScript bundle.
 - The new isolated API suite covers temporary-password setup, sponsor enablement, resumable invitations and wallet proof, scoped audit export, login throttle, and the FakeRpc award lifecycle. The local isolated Supabase startup stalled and its health endpoint timed out. Those database-backed assertions and pgTAP were not completed in this run.
 - Android clean-install and upgrade, TalkBack, large-text and startup profiling, the four-role device rehearsal, live Testnet submission, and the full Figma comparison remain open. Earlier Android preview imagery is labeled on the landing page. An approved signed APK and the target Supabase migration must be verified before rollout.
+
+### Isolated SQL follow-up
+
+The isolated Supabase stack recovered. Its migration ledger contained 20261202090000. Re-running the SQL succeeded, preserved program and award row counts, and verified the five new RLS-enabled tables, nullable verifier, discard column, and partial unique award index. All seven pgTAP access checks passed. The hosted migration and database-backed application journeys are still open.

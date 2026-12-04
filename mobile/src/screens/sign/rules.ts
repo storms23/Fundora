@@ -61,7 +61,7 @@ export function prepareBody(
 
 /** Why this preview is not the thing the person asked for; null when it is. */
 export function mismatchReason(
-  { award, program }: AwardDetail, preview: ChainPreview, action: ChainAction, choice: Choice,
+  { award, program, evidence }: AwardDetail, preview: ChainPreview, action: ChainAction, choice: Choice,
 ): string | null {
   if (preview.award_id !== award.id) return 'The preview does not identify the selected award.';
   if (action === 'DEPLOY') {
@@ -82,6 +82,14 @@ export function mismatchReason(
     if (preview.expected_version !== award.version) return 'The award version changed. Refresh the award and prepare again.';
   }
   if (preview.action !== action) return 'The server prepared a different action than the one you chose.';
+  if (action === 'SUBMIT') {
+    const latest = evidence[0];
+    if (!latest || !latest.digest || !preview.evidence_digest ||
+        preview.evidence_revision !== latest.revision ||
+        preview.evidence_digest.toLowerCase() !== latest.digest.toLowerCase()) {
+      return 'The evidence changed. Refresh the award and prepare again.';
+    }
+  }
   if (action === 'SET_HOLD' && (choice.held === undefined || preview.held !== choice.held)) {
     return 'The server prepared a different hold change than the one you chose.';
   }
