@@ -142,7 +142,7 @@ export default function ProgramScreen() {
         <Notice>
           {sponsor && waiting.length === 0
             ? 'No awards yet. Invite a recipient; their award can be created once their wallet is linked.'
-            : 'No awards yet.'}
+            : program.my_role === 'RECIPIENT' ? 'Your sponsor will assign an award.' : 'No awards yet.'}
         </Notice>
       ) : null}
       {list.map((a) =>

@@ -10,8 +10,8 @@ export default function WelcomeScreen() {
       subtitle="Community project awards on Stellar Testnet."
       footer={
         <>
-          <Button title="Sign in" onPress={() => router.push('/sign-in')} />
-          <Button title="Join with an invite code" variant="secondary" onPress={() => router.push('/join')} />
+          <Button title="Join with an invite code" onPress={() => router.push('/join')} />
+          <Button title="Sign in" variant="secondary" onPress={() => router.push('/sign-in')} />
         </>
       }>
       <ListRow icon="person" title="Community projects" subtitle="Sponsors fund awards for public works" />

@@ -183,16 +183,19 @@ export function Card({
   onPress,
   label,
   tinted,
+  featured,
 }: {
   children: ReactNode;
   onPress?: () => void;
   label?: string;
   tinted?: boolean;
+  featured?: boolean;
 }) {
   const theme = useTheme();
   const style = [
     styles.card,
-    { backgroundColor: tinted ? theme.accentSoft : theme.surface, borderColor: tinted ? theme.accentSoft : theme.line },
+    featured && styles.featured,
+    { backgroundColor: tinted ? theme.accentSoft : theme.surface, borderColor: featured ? theme.cardLine : tinted ? theme.accentSoft : theme.line },
   ];
   if (!onPress) return <View style={style}>{children}</View>;
   return (
@@ -645,6 +648,7 @@ export function Loading() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   flexGap: { flex: 1, gap: 2 },
+  featured: { boxShadow: '0px 4px 10px rgba(18, 56, 35, 0.16)', borderTopWidth: 2 },
   center: { textAlign: 'center' },
   screen: { paddingHorizontal: Spacing.page, paddingTop: Spacing.three, paddingBottom: Spacing.six, gap: Spacing.three },
   footer: { paddingHorizontal: Spacing.page, paddingTop: Spacing.three, gap: Spacing.two },

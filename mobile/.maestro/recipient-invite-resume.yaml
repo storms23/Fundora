@@ -1,0 +1,24 @@
+# Fresh synthetic recipient invitation, unregistered username and empty emulator wallet.
+# Supply INVITE_CODE, USERNAME, PASSWORD and PROJECT (a plain synthetic project title).
+appId: com.fundora.app
+---
+- launchApp:
+    clearState: true
+- tapOn: "Join with an invite code"
+- tapOn: "Invite code"
+- inputText: ${INVITE_CODE}
+- hideKeyboard
+- tapOn: "Check code"
+- assertVisible: ${PROJECT}
+- assertVisible: "Join as recipient"
+- tapOn: "Username"
+- inputText: ${USERNAME}
+- tapOn: "Password (at least 8 characters)"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Accept and create account"
+- assertVisible: "Set up your wallet"
+- stopApp
+- launchApp
+- tapOn: ".*Invitation accepted. Continue wallet setup.*"
+- assertVisible: "Set up your wallet"

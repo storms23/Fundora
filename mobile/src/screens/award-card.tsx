@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Body, Button, Card, Pill, ProjectSummary, StatusPill, Tap } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import type { Award } from '@/lib/api/schemas';
+import { formatDeadline } from '@/lib/format/date';
 import { config } from '@/lib/config';
 import { nextStep, type NextStep } from '@/lib/format/next-step';
 import { awardStatus } from '@/lib/format/status';
@@ -43,17 +44,19 @@ export function AwardCard({
   subtitle,
   title,
   amount,
+  featured = false,
 }: {
   award: Award;
   subtitle: string;
   title?: string;
   amount?: string;
+  featured?: boolean;
 }) {
   const held = award.sponsor_hold || award.verifier_hold;
   const step = nextStep(award);
   const name = title ?? subtitle;
   return (
-    <Card>
+    <Card featured={featured}>
       <Tap
         accessibilityLabel={`${name}, ${title ? `${subtitle}, ` : ''}${awardStatus(award.status).label}. Open award`}
         onPress={() => router.push(`/awards/${award.id}`)}>
@@ -71,6 +74,9 @@ export function AwardCard({
         </View>
       ) : null}
       <Body muted>{step.text}</Body>
+      {featured && award.deadlines && (step.action === 'add-evidence' || step.sign === 'SUBMIT') ? (
+        <Body>Submit by {formatDeadline(award.deadlines.claim)}</Body>
+      ) : null}
       {step.action ? (
         <Button
           title={step.action === 'sign' ? (step.sign ? 'Review and sign' : 'Check transaction') : LABEL[step.action]}

@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useState } from 'react';
+import { z } from 'zod';
 
 import { Banner, Body, Button, Details, Field, Hero, ListRow, Loading, Notice, Screen } from '@/components/ui';
 import { useSession } from '@/hooks/use-session';
@@ -12,6 +13,8 @@ import { createWallet, deleteWallet, revealRecoveryWords, signChallenge } from '
 import { answersMatch, pickPositions } from '@/screens/onboarding/backup';
 import { WordGrid } from '@/screens/onboarding/word-grid';
 import { confirmDeleteWallet, linkedProjects, useWalletAddress, walletUnavailable } from '@/screens/wallet-card';
+
+const invitationProof = walletProofSchema.extend({ program_id: z.guid() });
 
 type Step =
   | 'choose'
@@ -33,6 +36,7 @@ export default function WalletSetupScreen() {
   const { user, reload } = useSession();
   const queryClient = useQueryClient();
   const { data: address, isPending } = useWalletAddress();
+  const [programId, setProgramId] = useState<string>();
   const [step, setStep] = useState<Step>('choose');
   // The words live only in this state: never in storage, params, the query cache or logs.
   const [words, setWords] = useState<string[]>([]);
@@ -106,7 +110,7 @@ export default function WalletSetupScreen() {
       if (signed.address !== address) throw new Error('The wallet on this phone changed. Go back and start again.');
       let result;
       try {
-        result = await api(`/api/v1/invites/${invite}/wallet-proof`, walletProofSchema, {
+        result = await api(`/api/v1/invites/${invite}/wallet-proof`, invitationProof, {
           method: 'POST',
           body: { public_wallet: address, signature: signed.signature },
         });
@@ -115,7 +119,11 @@ export default function WalletSetupScreen() {
         if (e instanceof ApiError && e.code === 'INVALID_PROOF') setChallenge(null);
         throw e;
       }
-      await reload().catch(() => undefined);
+      setProgramId(result.program_id);
+      await Promise.all([
+        reload().catch(() => undefined),
+        ...['my-invitations', 'programs', 'awards'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+      ]);
       setStep(result.status);
     });
 
@@ -333,8 +341,7 @@ export default function WalletSetupScreen() {
         header
         footer={
           <>
-            <Button title="Check my wallet" onPress={() => router.dismissTo('/wallet')} />
-            <Button title="Go to projects" variant="link" onPress={() => router.dismissTo('/')} />
+            <Button title={programId ? 'Open your project' : 'Go to projects'} onPress={() => router.dismissTo(programId ? `/programs/${programId}` : '/')} />
           </>
         }>
         <Hero icon="check" title={step === 'active' ? 'Wallet verified' : 'Wallet already confirmed'}>
