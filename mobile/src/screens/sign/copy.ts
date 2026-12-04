@@ -12,6 +12,14 @@ const COPY: Record<Exclude<ChainAction, 'SET_HOLD'>, Copy> = {
     done: 'Award deployed',
     changes: 'Creates the award contract with the terms below. No award funds move; funding is a separate signature.',
   },
+  EXTEND_TTL: {
+    title: 'Extend contract storage',
+    sign: 'Sign storage extension',
+    banner: 'Storage extension preview',
+    checking: 'Checking storage extension',
+    done: 'Storage extension confirmed',
+    changes: 'Extends the contract storage lifetime. Award deadlines and balances stay the same.',
+  },
   FUND: {
     title: 'Fund the award',
     sign: 'Sign escrow funding',

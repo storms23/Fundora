@@ -12,7 +12,8 @@ export type ChainAction =
   | 'SET_HOLD'
   | 'REPLACE_VERIFIER'
   | 'PAY'
-  | 'REFUND';
+  | 'REFUND'
+  | 'EXTEND_TTL';
 
 /** What the primary button on an award does. `web`: this build cannot do it on the phone. */
 export type NextAction = 'add-evidence' | 'web' | 'review' | 'sign' | 'holds' | 'refund' | null;
