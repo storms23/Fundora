@@ -1,122 +1,66 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
-import Journey from "./sponsors/Journey";
-import s from "./sponsors/premiere.module.css";
+import s from "./page.module.css";
 
 export const metadata: Metadata = {
-  title: "Fundora | Open. Verify. Transact.",
-  description:
-    "Follow one community workshop stipend from independent human review to sponsor-authorized release on Stellar Testnet.",
+  title: "Fundora for Android | Community awards",
+  description: "Follow community awards from private evidence to independent review and payment on Stellar Testnet. Find Android release and project invitation details.",
 };
 
 export default function HomePage() {
   return (
-    <main className={s.page} id="top">
-      <a className="skip-link" href="#story">
-        Skip to the award story
-      </a>
+    <div className={s.page}>
+      <a className="skip-link" href="#main">Skip to content</a>
       <header className={s.nav}>
-        <Link href="/" aria-label="Fundora home">
-          <Image src="/fundora/wordmark.webp" alt="Fundora" width={126} height={20} />
-        </Link>
+        <Image src="/fundora/wordmark.webp" alt="Fundora" width={126} height={20} />
         <nav aria-label="Primary">
-          <a href="#story">The award</a>
-          <a href="#support">Sponsorship</a>
-          <Link href="/enter">Sign in</Link>
+          <a href="#awards">How it works</a>
+          <a href="#android">Android release</a>
         </nav>
       </header>
-
-      <section className={s.hero}>
-        <div className={s.heroCopy}>
-          <p className={s.label}>Open. Verify. Transact.</p>
-          <h1>
-            Behind every
-            <br />
-            stipend, <em>a story.</em>
-          </h1>
-          <p>
-            Fundora connects a workshop participant’s completion record to an
-            independent review and a sponsor’s decision to pay.
-          </p>
-          <div className={s.actions}>
-            <a className={s.cta} href="#story">
-              Follow one award <span aria-hidden="true">↓</span>
-            </a>
-            <Link href="/enter">Sign in to a workspace ↗</Link>
+      <main id="main" tabIndex={-1}>
+        <section className={s.hero}>
+          <div>
+            <p className={s.eyebrow}>Fundora for Android</p>
+            <h1>Fund the work.<br /><em>See the proof.</em></h1>
+            <p className={s.intro}>Fundora helps community projects connect awards to completed work. Recipients submit evidence, independent verifiers review it, and sponsors authorize payment.</p>
+            <a className={s.cta} href="#android">Check Android availability <span aria-hidden="true">↓</span></a>
           </div>
-        </div>
-        <div className={s.studio}>
-          <div className={s.plinth}>
-            <Image
-              src="/fundora/identity.webp"
-              width={744}
-              height={502}
-              priority
-              alt="Fundora’s evergreen F and orange release arrow above the official wordmark"
-            />
+          <figure className={s.photo}>
+            <Image src="/fundora/workshop.webp" alt="Hands working together at a community workshop table" width={960} height={640} sizes="(max-width: 720px) 90vw, 42vw" priority />
+            <figcaption>Illustrative community workshop</figcaption>
+          </figure>
+        </section>
+        <section id="awards" className={s.workflow}>
+          <div>
+            <p className={s.eyebrow}>Open. Verify. Transact.</p>
+            <h2>One award,<br />from start to finish.</h2>
+            <p>Each award holds 20 Testnet XLM. Testnet assets have no monetary value.</p>
           </div>
-        </div>
-      </section>
-
-      <div className={s.strip}>
-        <b>Stellar Testnet</b>
-        <span>Testnet XLM — no real monetary value</span>
-      </div>
-
-      <section className={s.context}>
-        <Image
-          src="/fundora/workshop.webp"
-          width={960}
-          height={640}
-          alt="Illustrative scene of hands working together at a workshop table"
-        />
-        <div>
-          <p className={s.label}>Community workshops</p>
-          <h2>
-            Who checked
-            <br />
-            the work?
-          </h2>
-          <p>
-            A payment receipt tells a sponsor where a stipend went. A workshop
-            also needs a record of who completed the training, who checked it,
-            and which evidence supported the decision.
-          </p>
-          <p>
-            Fundora gives each participant a separate award. Their evidence stays
-            private while the approval and transfer can be traced.
-          </p>
-        </div>
-      </section>
-
-      <Journey />
-
-      <section className={s.support} id="support">
-        <p className={s.label}>For prospective sponsors</p>
-        <h2>
-          Help put the next
-          <br />
-          <em>award to the test.</em>
-        </h2>
-        <p>
-          Fundora supports one workshop and up to ten enrolled recipients. Live
-          submission, approval, and payout each need a separate wallet signature.
-          Help evaluate what a workshop organizer and a sponsor need to see at
-          each decision.
-        </p>
-        <div className={s.actions}>
-          <a className={s.cta} href="/fundora/sponsor-brief.txt" download>
-            Download sponsor brief ↓
-          </a>
-          <Link href="/enter">Sign in ↗</Link>
-        </div>
-      </section>
-
-      <footer className={s.footer}>
-        <span>Fundora · Open. Verify. Transact.</span>
-        <a href="#top">Back to top ↑</a>
-      </footer>
-    </main>
+          <ol>
+            <li><strong>A sponsor sets the terms</strong><span>The sponsor names a recipient, sets the deadline and funds the award.</span></li>
+            <li><strong>The recipient shows the work</strong><span>They send private completion evidence for the assigned verifier to review.</span></li>
+            <li><strong>The verifier checks the evidence</strong><span>An independent review records whether the work meets the original terms.</span></li>
+            <li><strong>The sponsor releases payment</strong><span>Once approved, the sponsor signs the payout to the enrolled recipient.</span></li>
+          </ol>
+        </section>
+        <section id="android" className={s.release}>
+          <div>
+            <p className={s.eyebrow}>Stellar Testnet</p>
+            <h2>Get Fundora for Android</h2>
+            <p className={s.status}>Public APK pending release</p>
+            <p>The signed Android app will be available here for anyone to download. To join a project as a recipient or verifier, ask its sponsor for an invitation.</p>
+            <details><summary>Already using Fundora?</summary>
+              <p>Existing Testnet participants can use a compatible preview to view awards and submit evidence when their server enables mobile access. Browser workspaces have closed. Some actions, including first-login password changes and signing with a browser wallet, are temporarily unavailable.</p>
+            </details>
+          </div>
+          <figure>
+            <Image src="/fundora/android-preview.webp" width={1720} height={945} sizes="(max-width: 720px) 90vw, 43vw" alt="Four earlier Android screens showing sign-in, an award list, a synthetic award and evidence upload" />
+            <figcaption>Earlier Android preview with a synthetic project</figcaption>
+          </figure>
+        </section>
+      </main>
+      <footer className={s.footer}><span>Fundora · Open. Verify. Transact.</span><a href="#main">Back to top ↑</a></footer>
+    </div>
   );
 }
