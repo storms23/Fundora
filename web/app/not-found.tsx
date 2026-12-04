@@ -1,16 +1,10 @@
-import { TestnetBanner } from "@/components/TestnetBanner";
-import { PageHeading } from "@/components/PageHeading";
+﻿import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <>
-      <TestnetBanner />
-      <main className="auth-card" id="main">
-        <PageHeading
-          title="Not found"
-          lead="That page is not available for this account."
-        />
-      </main>
-    </>
+    <main className="auth-card" id="main">
+      <h1>Page unavailable</h1>
+      <Link href="/">Visit Fundora for Android</Link>
+    </main>
   );
 }

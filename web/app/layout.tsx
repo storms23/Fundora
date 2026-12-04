@@ -47,8 +47,6 @@ export const metadata: Metadata = {
     "Open. Verify. Transact. Fund community projects and release payment after independent verification on Stellar Testnet.",
 };
 
-export const dynamic = "force-dynamic";
-
 export default function RootLayout({
   children,
 }: Readonly<{
