@@ -228,7 +228,7 @@ describe("award transaction preparation", () => {
 
   it("adds what the phone signer checks to the preview", async () => {
     const fund = await (await post("FUND", { expected_version: "0", params: {} })).json();
-    expect(fund.preview).toMatchObject({ contract_id: "C".repeat(56), expected_version: "0" });
+    expect(fund.preview).toMatchObject({ award_id: awardId, contract_id: "C".repeat(56), expected_version: "0" });
     expect(fund.preview.token_id).toBe(Asset.native().contractId(Networks.TESTNET));
     expect(fund.preview).not.toHaveProperty("deploy");
     expect(fund.preview).not.toHaveProperty("held");
@@ -245,6 +245,7 @@ describe("award transaction preparation", () => {
     expect(deploy.preview.expected_version).toBeNull();
     expect(deploy.preview.token_id).toBe(fund.preview.token_id);
     expect(deploy.preview.deploy).toEqual({
+      award_id: expect.stringMatching(/^[a-f0-9]{64}$/), policy_hash: expect.stringMatching(/^[a-f0-9]{64}$/),
       wasm_hash: process.env.STELLAR_WASM_HASH?.toLowerCase() || null,
       recipient: "GRECIPIENT", verifier: "GVERIFIER",
       claim_deadline: expect.stringMatching(/^\d+$/), review_deadline: expect.stringMatching(/^\d+$/),

@@ -3,7 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 
-import { Body, Button, Heading, Loading, Notice, Screen } from '@/components/ui';
+import { Button, Heading, Loading, Notice, Screen } from '@/components/ui';
 import { useAward } from '@/hooks/use-awards';
 import { config } from '@/lib/config';
 import { formatDeadline } from '@/lib/format/date';
@@ -163,7 +163,9 @@ export default function AwardDetailScreen() {
       {needsWeb && !first && !resumable ? null : (
         <Button title="Open this award on the web" variant="secondary" onPress={openWeb} />
       )}
-      <Body muted>Extending the contract lifetime is done on the website.</Body>
+      {award.contract_id && award.my_roles.length > 0 && !award.unresolved_operation && !mismatch ? (
+        <Button title="Extend contract storage" variant="secondary" onPress={sign('EXTEND_TTL')} />
+      ) : null}
     </Screen>
   );
 }

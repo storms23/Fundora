@@ -4,7 +4,7 @@ import { choiceFrom, expiryOf, mismatchReason, prepareBody, refundChecks, shortf
 
 const data = {
   award: {
-    version: '3',
+    id: 'award-a', contract_id: 'contract-a', version: '3',
     status: 'APPROVED',
     my_roles: ['SPONSOR'],
     unresolved_operation: false,
@@ -15,9 +15,10 @@ const data = {
 } as unknown as AwardDetail;
 
 const preview = (over: Partial<ChainPreview>) =>
-  ({ action: 'PAY', amount_base_units: '200000000', maximum_fee_base_units: '1000', ...over }) as ChainPreview;
+  ({ action: 'PAY', award_id: 'award-a', contract_id: 'contract-a', expected_version: '3', amount_base_units: '200000000', maximum_fee_base_units: '1000', ...over }) as ChainPreview;
 
 test('prepare bodies carry exactly the parameters each action takes', () => {
+  expect(prepareBody('EXTEND_TTL', data)).toEqual({ body: { params: {} } });
   expect(prepareBody('DEPLOY', data)).toEqual({ body: { params: {} } });
   expect(prepareBody('SUBMIT', data)).toEqual({ body: { expected_version: '3', params: { evidence_id: 'e1' } } });
   expect(prepareBody('SET_HOLD', data, 'false')).toEqual({ body: { expected_version: '3', params: { held: false } } });
@@ -30,16 +31,19 @@ test('prepare bodies carry exactly the parameters each action takes', () => {
 });
 
 test('a preview that differs from the choice is refused', () => {
-  expect(mismatchReason(preview({}), 'PAY', {})).toBeNull();
-  expect(mismatchReason(preview({ action: 'REFUND' }), 'PAY', {})).not.toBeNull();
+  expect(mismatchReason(data.award, preview({}), 'PAY', {})).toBeNull();
+  expect(mismatchReason(data.award, preview({ action: 'REFUND' }), 'PAY', {})).not.toBeNull();
+  for (const mismatch of [{ award_id: 'award-b' }, { contract_id: 'contract-b' }, { expected_version: '2' }]) {
+    expect(mismatchReason(data.award, preview(mismatch), 'PAY', {})).not.toBeNull();
+  }
   const hold = preview({ action: 'SET_HOLD', held: true });
-  expect(mismatchReason(hold, 'SET_HOLD', choiceFrom(data, 'true'))).toBeNull();
-  expect(mismatchReason(hold, 'SET_HOLD', choiceFrom(data, 'false'))).not.toBeNull();
-  expect(mismatchReason(hold, 'SET_HOLD', {})).not.toBeNull();
+  expect(mismatchReason(data.award, hold, 'SET_HOLD', choiceFrom(data, 'true'))).toBeNull();
+  expect(mismatchReason(data.award, hold, 'SET_HOLD', choiceFrom(data, 'false'))).not.toBeNull();
+  expect(mismatchReason(data.award, hold, 'SET_HOLD', {})).not.toBeNull();
   const swap = preview({ action: 'REPLACE_VERIFIER', new_verifier_wallet: 'GNEW' });
-  expect(mismatchReason(swap, 'REPLACE_VERIFIER', choiceFrom(data, undefined, 'm2'))).toBeNull();
-  expect(mismatchReason({ ...swap, new_verifier_wallet: 'GEVIL' }, 'REPLACE_VERIFIER', { wallet: 'GNEW' })).not.toBeNull();
-  expect(mismatchReason({ ...swap, new_verifier_wallet: null }, 'REPLACE_VERIFIER', {})).not.toBeNull();
+  expect(mismatchReason(data.award, swap, 'REPLACE_VERIFIER', choiceFrom(data, undefined, 'm2'))).toBeNull();
+  expect(mismatchReason(data.award, { ...swap, new_verifier_wallet: 'GEVIL' }, 'REPLACE_VERIFIER', { wallet: 'GNEW' })).not.toBeNull();
+  expect(mismatchReason(data.award, { ...swap, new_verifier_wallet: null }, 'REPLACE_VERIFIER', {})).not.toBeNull();
 });
 
 test('expiry is read from the envelope', () => {

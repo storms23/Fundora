@@ -27,6 +27,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   // Review actions must send the current contract version (expected_version).
   const [row] = (await sql()`
     select a.version::text as version, a.contract_id, a.verifier_member_id,
+      a.deployment_manifest->>'award_id' as deploy_award_id, a.deployment_manifest->>'policy_hash' as policy_hash,
       su.username as sponsor_username, vu.username as verifier_username, ru.username as recipient_username
     from award a
     join program_member sm on sm.id = a.sponsor_member_id
@@ -38,6 +39,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     where a.id = ${id}
   `) as unknown as {
     version: string; contract_id: string | null; verifier_member_id: string;
+    deploy_award_id: string | null; policy_hash: string | null;
     sponsor_username: string; verifier_username: string; recipient_username: string;
   }[];
   if (!row) return jsonError("NOT_FOUND", 404);
@@ -54,6 +56,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       version: row.version,
       my_roles: roles,
       contract_id: row.contract_id,
+      deploy_award_id: row.deploy_award_id,
+      policy_hash: row.policy_hash,
       parties: {
         sponsor: { username: row.sponsor_username, public_wallet: award.sponsor_member.public_wallet },
         recipient: { username: row.recipient_username, public_wallet: award.recipient_member.public_wallet },

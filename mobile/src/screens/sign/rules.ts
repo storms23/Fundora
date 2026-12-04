@@ -5,6 +5,7 @@ import type { ChainAction } from '@/lib/format/next-step';
 const ACTIONS: Record<ChainAction, true> = {
   DEPLOY: true,
   FUND: true,
+  EXTEND_TTL: true,
   CANCEL: true,
   SUBMIT: true,
   APPROVE: true,
@@ -39,6 +40,7 @@ export function prepareBody(
   const choice = choiceFrom(data, held, member);
   switch (action) {
     case 'DEPLOY':
+    case 'EXTEND_TTL':
       return { body: { params: {} } };
     case 'SUBMIT': {
       const evidence_id = data.evidence[0]?.id;
@@ -58,7 +60,19 @@ export function prepareBody(
 }
 
 /** Why this preview is not the thing the person asked for; null when it is. */
-export function mismatchReason(preview: ChainPreview, action: ChainAction, choice: Choice): string | null {
+export function mismatchReason(
+  award: AwardDetail['award'], preview: ChainPreview, action: ChainAction, choice: Choice,
+): string | null {
+  if (preview.award_id !== award.id) return 'The preview does not identify the selected award.';
+  if (action === 'DEPLOY') {
+    if (award.contract_id || !award.deploy_award_id || !award.policy_hash ||
+        preview.deploy?.award_id !== award.deploy_award_id || preview.deploy?.policy_hash !== award.policy_hash) {
+      return 'The deployment does not match the stored award terms.';
+    }
+  } else {
+    if (!award.contract_id || preview.contract_id !== award.contract_id) return 'The preview is for a different contract.';
+    if (preview.expected_version !== award.version) return 'The award version changed. Refresh the award and prepare again.';
+  }
   if (preview.action !== action) return 'The server prepared a different action than the one you chose.';
   if (action === 'SET_HOLD' && (choice.held === undefined || preview.held !== choice.held)) {
     return 'The server prepared a different hold change than the one you chose.';
