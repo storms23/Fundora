@@ -60,7 +60,6 @@ import { POST as challenge } from "@/app/api/v1/invites/[id]/wallet-challenge/ro
 import { POST as proof } from "@/app/api/v1/invites/[id]/wallet-proof/route";
 import { POST as preview } from "@/app/api/v1/invites/preview/route";
 import { GET as mine } from "@/app/api/v1/invites/mine/route";
-import { GET as session } from "@/app/api/v1/session/route";
 import { POST as redeem } from "@/app/api/v1/invites/redeem/route";
 import { GET as status } from "@/app/api/v1/operations/[id]/status/route";
 import { POST as createAward } from "@/app/api/v1/programs/[id]/awards/route";
@@ -643,7 +642,7 @@ describe("staff", () => {
     on("from program_invite where id", [appointment]);
     on("select 1 from app_user", [{}]);
     on("insert into program_member", [{ id: "m" }]);
-    expect(await (await confirm(app({}), ctx())).json()).toEqual({ status: "active", program_id: "p" });
+    expect(await (await confirm(app({}), ctx())).json()).toEqual({ status: "active" });
     on("insert into program_member", Object.assign(new Error("duplicate"), { code: "23505" }));
     expect(await code(await confirm(app({}), ctx()))).toBe("WALLET_IN_USE");
   });

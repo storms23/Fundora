@@ -49,7 +49,7 @@ export default function AccountScreen() {
       />
       <Heading>More</Heading>
       <ListRow icon="add" title="Enter an invite code" onPress={() => router.push('/invite/new')} />
-      <ListRow icon="forward" title="Open Fundora on the web" onPress={() => WebBrowser.openBrowserAsync(config.webBaseUrl)} />
+      <ListRow icon="forward" title="Visit the Fundora website" onPress={() => WebBrowser.openBrowserAsync(config.webBaseUrl)} />
       <Button
         title="Sign out"
         variant="danger"

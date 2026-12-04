@@ -159,7 +159,7 @@ export function WalletCard() {
         <Notice tone="warning">
           {linked.length > 0 ? 'Some of your programs' : 'Your programs'} use a different wallet ({others
             .map((w) => `${w!.slice(0, 6)}…${w!.slice(-6)}`)
-            .join(', ')}). Sign those awards on the web with that wallet.
+            .join(', ')}). Restore the wallet linked to an award before signing it.
         </Notice>
       ) : null}
       {linked.length === 0 ? (

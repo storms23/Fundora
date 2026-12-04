@@ -1,4 +1,4 @@
-﻿.page {
+.page {
   --forest: #103e2b;
   --paper: #faf8f2;
   color: #14251d;
@@ -7,7 +7,7 @@
 }
 .page :is(h1, h2, p, figure, ol) { margin: 0; }
 .page :is(h1, h2) { font-family: var(--font-serif), Georgia, serif; font-weight: 600; letter-spacing: -.045em; line-height: 1.04; }
-.page h1 { font-size: clamp(3.2rem, 6.5vw, 6.5rem); }
+.page h1 { font-size: clamp(3.2rem, 5.7vw, 5.75rem); }
 .page h1 em { color: #35724e; }
 .page h2 { font-size: clamp(2rem, 4.3vw, 3.75rem); }
 .page a { color: inherit; text-underline-offset: .25em; }
@@ -30,6 +30,7 @@
 .photo img { box-shadow: 0 2px 0 #bccdbf, 0 12px 32px -16px #103e2b70; }
 .page figcaption { margin-top: .6rem; font-size: .875rem; }
 .workflow { background: var(--forest); color: #fffdf8; }
+.page .workflow h2 { color: inherit; }
 .workflow .eyebrow { color: #b4ed45; }
 .workflow ol { padding-left: 1.5rem; }
 .workflow li { padding: .75rem 0 .75rem .4rem; border-bottom: 1px solid #527964; }

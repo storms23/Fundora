@@ -1,12 +1,10 @@
 import { router } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { StyleSheet, View } from 'react-native';
 
 import { Body, Button, Card, Pill, ProjectSummary, StatusPill, Tap } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import type { Award } from '@/lib/api/schemas';
 import { formatDeadline } from '@/lib/format/date';
-import { config } from '@/lib/config';
 import { nextStep, type NextStep } from '@/lib/format/next-step';
 import { awardStatus } from '@/lib/format/status';
 
@@ -15,7 +13,6 @@ const LABEL = {
   review: 'Review evidence',
   holds: 'View holds',
   refund: 'Check refund',
-  web: 'Open on the web',
 } as const;
 
 function go(id: string, step: NextStep) {
@@ -31,8 +28,6 @@ function go(id: string, step: NextStep) {
       return router.push({ pathname: '/awards/[id]/holds', params });
     case 'refund':
       return router.push({ pathname: '/awards/[id]/refund', params });
-    case 'web':
-      return void WebBrowser.openBrowserAsync(`${config.webBaseUrl}/awards/${id}`);
     default:
       return router.push({ pathname: '/awards/[id]', params });
   }

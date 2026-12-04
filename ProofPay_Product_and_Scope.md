@@ -2,6 +2,8 @@
 
 Prepared 16 November 2026 (Asia/Singapore). Status: design handoff, not a built product, approved award, or validated business.
 
+The Android-only access and distribution decision is recorded in [ADR-0005](docs/decisions/0005-android-only.md). It supersedes browser workspace requirements. The Testnet roles, award rules and privacy criteria below apply to the Android product.
+
 ## 1. Decision and authority
 
 ProofPay is the selected project by the user's latest instruction. It is a conditional-disbursement application: a sponsor funds a program, an authorized verifier reviews a requirement, and Stellar enforces the approval and payment rules.

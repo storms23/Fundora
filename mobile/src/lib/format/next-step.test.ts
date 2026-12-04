@@ -110,11 +110,11 @@ test('verifiers review until the review deadline; sponsors release payment until
   expect(nextStep(approved, at(deadlines.payout) + 1).action).toBe('refund');
 });
 
-test('the sponsor signs deploy, fund and cancel on the phone; an unknown contract build deploys on the web', () => {
+test('the sponsor signs deploy, fund and cancel on the phone; a build without contract code cannot deploy', () => {
   const sponsor: Award = { ...base, deadlines, status: 'CREATED', my_roles: ['SPONSOR'] };
   const draft = { ...sponsor, last_confirmed_ledger: null };
   expect(nextStep(draft, before, true)).toMatchObject({ action: 'sign', sign: 'DEPLOY' });
-  expect(nextStep(draft, before, false).action).toBe('web');
+  expect(nextStep(draft, before, false).action).toBeNull();
   // An open deployment is finished, never prepared twice.
   expect(nextStep({ ...draft, unresolved_operation: true, my_open_operation: true }, before, true)).toEqual({
     text: 'Your transaction is not confirmed yet. Check it before starting another.',

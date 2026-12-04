@@ -320,7 +320,7 @@ function Sign({ id, action, held, member }: Params) {
   const choice = requested
     ? choiceFrom(data, held, member)
     : { held: preview.held ?? undefined, wallet: preview.new_verifier_wallet ?? undefined };
-  const refusal = mismatchReason(data.award, preview, requested ?? opAction, choice);
+  const refusal = mismatchReason(data, preview, requested ?? opAction, choice);
   if (refusal) {
     // An older open transaction that differs: it can be looked at on its own, never signed as this request.
     const older = !!requested && !start.data?.preparedHere;

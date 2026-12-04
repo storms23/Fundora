@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Image from "next/image";
 import s from "./page.module.css";
 
@@ -8,6 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
+  const release = process.env.FUNDORA_ANDROID_APK_URL;
+  const apk = release && URL.canParse(release) ? new URL(release) : null;
+  const download = apk?.protocol === "https:" && !apk.username && !apk.password ? apk.href : null;
   return (
     <div className={s.page}>
       <a className="skip-link" href="#main">Skip to content</a>
@@ -48,10 +51,12 @@ export default function HomePage() {
           <div>
             <p className={s.eyebrow}>Stellar Testnet</p>
             <h2>Get Fundora for Android</h2>
-            <p className={s.status}>Public APK pending release</p>
-            <p>The signed Android app will be available here for anyone to download. To join a project as a recipient or verifier, ask its sponsor for an invitation.</p>
+            {download
+              ? <a className={s.cta} href={download}>Download Android APK</a>
+              : <p className={s.status}>Public APK pending release</p>}
+            <p>To join a project as a recipient or verifier, ask its sponsor for an invitation.</p>
             <details><summary>Already using Fundora?</summary>
-              <p>Existing Testnet participants can use a compatible preview to view awards and submit evidence when their server enables mobile access. Browser workspaces have closed. Some actions, including first-login password changes and signing with a browser wallet, are temporarily unavailable.</p>
+              <p>Existing Testnet participants can use a compatible preview to view awards and submit evidence when their server enables mobile access. Browser workspaces have closed. Use the latest approved build for account setup and signing with an enrolled phone wallet.</p>
             </details>
           </div>
           <figure>

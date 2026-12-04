@@ -1,9 +1,10 @@
-﻿import { expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 test("the Android site explains invitations and public release availability", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("community");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Fund the work.");
   await expect(page.getByRole("heading", { name: "Get Fundora for Android" })).toBeVisible();
+  await expect(page.locator("#awards h2")).toHaveCSS("color", "rgb(255, 253, 248)");
   await expect(page.getByText("Public APK pending release")).toBeVisible();
   await expect(page.getByRole("link", { name: /sign in|download APK/i })).toHaveCount(0);
   for (const width of [320, 768, 1280]) {

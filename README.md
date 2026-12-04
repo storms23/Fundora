@@ -8,7 +8,7 @@
 
 **Fundora** helps sponsors fund community projects and release payment after completion is verified. A sponsor funds an award, a recipient submits private evidence, an independent verifier approves it, then the sponsor releases payment on **Stellar** — so money moves with a clear proof trail, not on trust alone.
 
-**Live app:** [fundora-instaward.vercel.app](https://fundora-instaward.vercel.app). Visitors land on the Fundora story first; **Sign in** opens the workspace doors. An administrator provisions accounts and project access.
+**Android cutover:** Fundora uses the Android app for project work and staff support. The public website explains Fundora and offers the approved signed APK when available. See [the Android-only decision](docs/decisions/0005-android-only.md) and [verification](docs/VERIFICATION.md) for release status.
 
 ## Contents
 
@@ -30,7 +30,7 @@ Brand values:
 |---|---|
 | **Trust & Transparency** | Separated roles; approvals and payouts are inspectable on-chain |
 | **Community Empowerment** | Designed for community projects with clearly defined outcomes |
-| **Blockchain-Ready** | Soroban award contracts with Freighter wallet signing |
+| **Blockchain-Ready** | Soroban award contracts with an Android wallet signer |
 
 Logo & brand kit: [docs/brand/](docs/brand/)
 
@@ -65,8 +65,8 @@ On-chain sponsor, recipient, and verifier addresses must differ. Admin status al
 
 ```text
 ┌─────────────┐     session / API           ┌──────────────────────────────┐
-│  Browser UI │ ←─────────────────────────→ │  Next.js (web/)               │
-│  Freighter  │     signed transactions     │  route handlers + SQL         │
+│ Android app │ ←─────────────────────────→ │  Next.js (web/)               │
+│ Rust signer │     signed transactions     │  route handlers + SQL         │
 └──────┬──────┘                             └──────────────┬───────────────┘
        │                                                   │
        ▼                                                   ▼
@@ -79,7 +79,7 @@ On-chain sponsor, recipient, and verifier addresses must differ. Admin status al
 
 **Trust boundaries**
 
-- **UI + Freighter** — users sign; no server-held wallet secrets.
+- **Android app and Rust signer** — users sign; no server-held wallet secrets.
 - **Next.js server** — sessions, permissions, prepare/submit/reconcile, evidence finalize.
 - **Supabase** — Auth, Postgres, private evidence storage.
 - **Soroban award contract** — fund / submit / approve / pay / expiry rules; one contract instance per award.
@@ -90,14 +90,16 @@ On-chain sponsor, recipient, and verifier addresses must differ. Admin status al
 
 | Piece | Choice |
 |---|---|
-| App | Next.js + React (`web/`) |
+| Android app | Expo + React Native (`mobile/`) |
+| Public site and API | Next.js (`web/`) |
 | Data / auth / files | Supabase |
 | Contract | Rust / Soroban (`contracts/award/`) |
-| Wallet | Freighter (browser) |
+| Wallet | Built-in Android Testnet wallet |
 | Tests | Vitest, Playwright, cargo, pgTAP |
 
 ```text
-web/          Next.js + Supabase application
+web/          Promotional site and mobile API
+mobile/       Android app and wallet signer
 contracts/    Soroban award contract
 supabase/     Migrations, config, db tests
 oracle/       Archived comparison fixtures
@@ -123,7 +125,7 @@ docs/brand/   Official Fundora logo
 
 ## Quickstart
 
-Install Git and Node.js 22 or newer with npm, then start Docker Desktop or a compatible Docker engine. Rust and Cargo are needed for contract tests. A compatible browser wallet is needed for the live Testnet walkthrough.
+Install Git and Node.js 22 or newer with npm, then start Docker Desktop or a compatible Docker engine. Rust and Cargo are needed for contract tests. Use an Android development build that includes the native Rust signer for device testing.
 
 Clone the repository with an account that has access. From the repository root, install dependencies and start local Supabase. Startup applies the repository's migrations to the local stack.
 
@@ -145,6 +147,7 @@ Copy [`web/.env.example`](web/.env.example) to `web/.env.local`. Use the values 
 | `DATABASE_URL` | Local Postgres connection URL |
 | `AUTH_THROTTLE_SECRET`, `CRON_SECRET` | Separate long random values |
 | `STELLAR_USE_FAKE_RPC`, `STELLAR_ALLOW_SUBMISSION` | Keep the example defaults of `1` and `0` for local UI exploration |
+| `MOBILE_BEARER_AUTH` | Set to `1` for the Android client |
 | `SEED_PASSWORD` | Keep the example value to use the sample credentials below, or choose a local password before seeding |
 
 From `web/`, seed synthetic data and start the app:
@@ -155,7 +158,7 @@ npm run seed
 npm run dev
 ```
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000). See the [operations guide](docs/OPERATIONS.md) for deployment and Testnet configuration.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000) for the promotional site. Set `EXPO_PUBLIC_API_BASE_URL` to a local API address the Android device can reach. See the [mobile setup](docs/mobile/MOBILE_APP_PLAN.md) and [operations guide](docs/OPERATIONS.md).
 
 ## Local test credentials
 
@@ -163,10 +166,10 @@ These synthetic logins come from [the local seed script](web/scripts/seed.ts) wi
 
 | Workspace | Username | Default local password |
 |---|---|---|
-| [Sponsor](http://127.0.0.1:3000/login/sponsor) | `demo-sponsor` | `ProofPay-Demo-Password-12` |
-| [Recipient](http://127.0.0.1:3000/login/recipient) | `demo-recipient-01` | `ProofPay-Demo-Password-12` |
-| [Verifier](http://127.0.0.1:3000/login/verifier) | `demo-verifier` | `ProofPay-Demo-Password-12` |
-| [Administrator](http://127.0.0.1:3000/login/administrator) | `demo-admin` | `ProofPay-Demo-Password-12` |
+| Sponsor | `demo-sponsor` | `ProofPay-Demo-Password-12` |
+| Recipient | `demo-recipient-01` | `ProofPay-Demo-Password-12` |
+| Verifier | `demo-verifier` | `ProofPay-Demo-Password-12` |
+| Administrator | `demo-admin` | `ProofPay-Demo-Password-12` |
 
 The standard seed also creates `demo-recipient-02` through `demo-recipient-10`. Use your configured `SEED_PASSWORD` for newly created accounts if you changed the default. Rerunning the seed preserves existing accounts and their passwords.
 
@@ -177,7 +180,7 @@ The standard seed also creates `demo-recipient-02` through `demo-recipient-10`. 
 3. Sign in as **Verifier** to open the review workspace. Evidence becomes available for review when the award reaches the applicable submission state.
 4. Sign in as **Administrator** to inspect the user provisioning and membership controls.
 
-The default setup is for exploring the interfaces with fake RPC and submission disabled. For a signed walkthrough, configure the installed Testnet WASM hash and distinct Testnet wallets assigned to the relevant award roles. The seed's randomly generated public addresses have no retained signing keys. Follow the [Freighter rehearsal notes](docs/implementation/FREIGHTER_SMOKE_RESUME.md) for the wallet steps and current verification limits.
+The default setup is for exploring the interfaces with fake RPC and submission disabled. For a signed walkthrough, configure the installed Testnet WASM hash and distinct Testnet wallets assigned to the relevant award roles. The seed's randomly generated public addresses have no retained signing keys. See [the verification ledger](docs/VERIFICATION.md) for current Android and Testnet evidence.
 
 ## Development checks
 
@@ -206,7 +209,7 @@ The default setup is for exploring the interfaces with fake RPC and submission d
 
 - Evidence objects are private; access is authorized and time-bounded.
 - No secret keys, recovery phrases, or personal evidence in Git or logs.
-- Wallet material stays with the user (Freighter); the server never holds signing keys.
+- Wallet material stays on the user's Android device; the server never holds signing keys.
 
 ## Contributing
 

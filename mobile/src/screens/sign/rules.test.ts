@@ -31,19 +31,44 @@ test('prepare bodies carry exactly the parameters each action takes', () => {
 });
 
 test('a preview that differs from the choice is refused', () => {
-  expect(mismatchReason(data.award, preview({}), 'PAY', {})).toBeNull();
-  expect(mismatchReason(data.award, preview({ action: 'REFUND' }), 'PAY', {})).not.toBeNull();
+  expect(mismatchReason(data, preview({}), 'PAY', {})).toBeNull();
+  expect(mismatchReason(data, preview({ action: 'REFUND' }), 'PAY', {})).not.toBeNull();
   for (const mismatch of [{ award_id: 'award-b' }, { contract_id: 'contract-b' }, { expected_version: '2' }]) {
-    expect(mismatchReason(data.award, preview(mismatch), 'PAY', {})).not.toBeNull();
+    expect(mismatchReason(data, preview(mismatch), 'PAY', {})).not.toBeNull();
   }
   const hold = preview({ action: 'SET_HOLD', held: true });
-  expect(mismatchReason(data.award, hold, 'SET_HOLD', choiceFrom(data, 'true'))).toBeNull();
-  expect(mismatchReason(data.award, hold, 'SET_HOLD', choiceFrom(data, 'false'))).not.toBeNull();
-  expect(mismatchReason(data.award, hold, 'SET_HOLD', {})).not.toBeNull();
+  expect(mismatchReason(data, hold, 'SET_HOLD', choiceFrom(data, 'true'))).toBeNull();
+  expect(mismatchReason(data, hold, 'SET_HOLD', choiceFrom(data, 'false'))).not.toBeNull();
+  expect(mismatchReason(data, hold, 'SET_HOLD', {})).not.toBeNull();
   const swap = preview({ action: 'REPLACE_VERIFIER', new_verifier_wallet: 'GNEW' });
-  expect(mismatchReason(data.award, swap, 'REPLACE_VERIFIER', choiceFrom(data, undefined, 'm2'))).toBeNull();
-  expect(mismatchReason(data.award, { ...swap, new_verifier_wallet: 'GEVIL' }, 'REPLACE_VERIFIER', { wallet: 'GNEW' })).not.toBeNull();
-  expect(mismatchReason(data.award, { ...swap, new_verifier_wallet: null }, 'REPLACE_VERIFIER', {})).not.toBeNull();
+  expect(mismatchReason(data, swap, 'REPLACE_VERIFIER', choiceFrom(data, undefined, 'm2'))).toBeNull();
+  expect(mismatchReason(data, { ...swap, new_verifier_wallet: 'GEVIL' }, 'REPLACE_VERIFIER', { wallet: 'GNEW' })).not.toBeNull();
+  expect(mismatchReason(data, { ...swap, new_verifier_wallet: null }, 'REPLACE_VERIFIER', {})).not.toBeNull();
+});
+
+test('deployment must preserve the selected wallets, cutoffs and commitments', () => {
+  const selected = {
+    ...data,
+    award: {
+      ...data.award, contract_id: null, deploy_award_id: 'ledger-id', policy_hash: 'policy',
+      sponsor_member: { ...data.award.sponsor_member, public_wallet: 'GSPONSOR' },
+      recipient_member: { ...data.award.recipient_member, public_wallet: 'GRECIPIENT' },
+      verifier_member: { ...data.award.verifier_member, public_wallet: 'GVERIFIER' },
+    },
+    program: { ...data.program, claim_deadline: '2026-12-10T00:00:00Z', review_deadline: '2026-12-11T00:00:00Z' },
+  };
+  const deploy = {
+    award_id: 'ledger-id', policy_hash: 'policy', wasm_hash: null,
+    recipient: 'GRECIPIENT', verifier: 'GVERIFIER',
+    claim_deadline: String(Date.parse(selected.program.claim_deadline) / 1000),
+    review_deadline: String(Date.parse(selected.program.review_deadline) / 1000),
+    payout_deadline: String(Date.parse(selected.program.payout_deadline) / 1000),
+  };
+  const offered = preview({ action: 'DEPLOY', signer: 'GSPONSOR', deploy });
+  expect(mismatchReason(selected, offered, 'DEPLOY', {})).toBeNull();
+  for (const changed of [{ recipient: 'GOTHER' }, { verifier: 'GOTHER' }, { claim_deadline: '1' }, { policy_hash: 'other' }]) {
+    expect(mismatchReason(selected, { ...offered, deploy: { ...deploy, ...changed } }, 'DEPLOY', {})).not.toBeNull();
+  }
 });
 
 test('expiry is read from the envelope', () => {

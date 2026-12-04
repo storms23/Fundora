@@ -1,10 +1,10 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 /** Old bookmarks can contain private identifiers in both the query and fragment. */
-export function proxy() {
-  return new NextResponse(null, {
+export function proxy(request: NextRequest) {
+  return NextResponse.redirect(new URL("/#main", request.url), {
     status: 303,
-    headers: { Location: "/#main", "Referrer-Policy": "no-referrer" },
+    headers: { "Referrer-Policy": "no-referrer" },
   });
 }
 

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -23,7 +23,8 @@ export default function RestoreWalletScreen() {
 
   // With exactly one enrolled address, refuse words for any other wallet.
   const enrolled = [...new Set((user?.memberships ?? []).map((m) => m.public_wallet).filter(Boolean))];
-  const expected = enrolled.length === 1 ? enrolled[0] : undefined;
+  const { wallet } = useLocalSearchParams<{ wallet?: string }>();
+  const expected = wallet && enrolled.includes(wallet) ? wallet : enrolled.length === 1 ? enrolled[0] : undefined;
   const unavailable = walletUnavailable();
 
   const restore = async () => {
