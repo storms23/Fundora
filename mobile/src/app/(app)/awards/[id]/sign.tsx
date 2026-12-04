@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { Button, Details, Hero, Loading, Notice, Screen } from '@/components/ui';
@@ -9,7 +8,6 @@ import type { IconName } from '@/components/icon';
 import { useAward } from '@/hooks/use-awards';
 import { api, ApiError } from '@/lib/api/client';
 import { anyOk, openOperationSchema, operationSchema, type Operation, type OpStatus } from '@/lib/api/schemas';
-import { config } from '@/lib/config';
 import { formatTestnetXlm } from '@/lib/format/amount';
 import type { Tone } from '@/lib/format/status';
 import { testnetBalance } from '@/lib/wallet/testnet';
@@ -88,7 +86,10 @@ function Sign({ id, action, held, member }: Params) {
     retry: false,
     queryFn: async (): Promise<{ op: Operation; preparedHere: boolean } | null> => {
       const { operation } = await api(`/api/v1/awards/${id}/operations/open`, openOperationSchema);
-      if (operation) return { op: operation, preparedHere: false };
+      if (operation) {
+        if (operation.status === 'PREPARED' && operation.preview?.action === 'DEPLOY') await award.refetch();
+        return { op: operation, preparedHere: false };
+      }
       // Without the contract code hash the phone cannot deploy, so it does not reserve a preparation either.
       if (!requested || (requested === 'DEPLOY' && !WASM_HASH)) return null;
       const prepared = prepareBody(requested, award.data!, held, member);
@@ -98,6 +99,8 @@ function Sign({ id, action, held, member }: Params) {
         headers: { 'Idempotency-Key': idempotencyKey },
         body: prepared.body,
       });
+      // The first deployment preparation saves the manifest. Compare its commitments with a fresh award read.
+      if (requested === 'DEPLOY') await award.refetch();
       return { op, preparedHere: true };
     },
   });
@@ -157,7 +160,6 @@ function Sign({ id, action, held, member }: Params) {
 
   const data = award.data;
   const heading = data.program.title;
-  const web = () => WebBrowser.openBrowserAsync(`${config.webBaseUrl}/awards/${id}`);
   const openWallet = () => router.navigate('/wallet' as Href);
 
   const cancel = async () => {
@@ -191,16 +193,15 @@ function Sign({ id, action, held, member }: Params) {
 
   const opAction = op ? (op.preview?.action ?? op.action) : undefined;
 
-  const needsWeb = !WASM_HASH && !start.error && (op ? opAction === 'DEPLOY' && !watchId : requested === 'DEPLOY');
-  if (needsWeb) {
+  const deployUnavailable = !WASM_HASH && !start.error && (op ? opAction === 'DEPLOY' && !watchId : requested === 'DEPLOY');
+  if (deployUnavailable) {
     return (
       <Page
         heading={heading}
         icon="info"
-        title="Deploy on the website"
+        title="Deployment unavailable"
         footer={
           <>
-            <Button title="Continue on the web" onPress={web} hint="Sign there with your Freighter wallet" />
             {op ? cancelButton : null}
             {close}
           </>
@@ -258,14 +259,13 @@ function Sign({ id, action, held, member }: Params) {
       <Page
         heading={heading}
         icon="info"
-        title="Finish this on the web"
+        title="Unsupported transaction"
         footer={
           <>
-            <Button title="Continue on the web" onPress={web} hint="Sign there with your Freighter wallet" />
             {close}
           </>
         }>
-        This transaction was prepared on the web.
+        Update Fundora to review this type of transaction.
       </Page>
     );
   }
@@ -320,7 +320,7 @@ function Sign({ id, action, held, member }: Params) {
   const choice = requested
     ? choiceFrom(data, held, member)
     : { held: preview.held ?? undefined, wallet: preview.new_verifier_wallet ?? undefined };
-  const refusal = mismatchReason(preview, requested ?? opAction, choice);
+  const refusal = mismatchReason(data, preview, requested ?? opAction, choice);
   if (refusal) {
     // An older open transaction that differs: it can be looked at on its own, never signed as this request.
     const older = !!requested && !start.data?.preparedHere;
@@ -463,7 +463,7 @@ function Sign({ id, action, held, member }: Params) {
         }>
         {!wallet.data ? (
           <Notice tone="warning">
-            This phone has no wallet. Restore the award&apos;s wallet on this phone, or sign on the web with it.
+            This phone has no wallet. Restore the enrolled wallet on this phone or use the Android device holding that wallet.
           </Notice>
         ) : wrongWallet ? (
           <Notice tone="danger">

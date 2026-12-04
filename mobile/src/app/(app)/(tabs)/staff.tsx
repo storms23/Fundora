@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 
 import { Banner, Body, BrandBar, Button, Heading, ListRow, Loading, Notice, Screen } from '@/components/ui';
+import { MyInvitations } from '@/screens/onboarding/my-invitations';
 import { useSession } from '@/hooks/use-session';
 import { useStaffQueue } from '@/screens/staff/api';
 import { CASE_KIND, CASE_STATUS } from '@/screens/staff/case';
@@ -48,6 +49,7 @@ export default function StaffScreen() {
         />
       ) : null}
 
+      <MyInvitations />
       <Heading>Account help</Heading>
       <ListRow
         icon="add"
@@ -55,6 +57,8 @@ export default function StaffScreen() {
         subtitle="Let an account create its first project"
         onPress={() => router.push('/staff/sponsors')}
       />
+      <ListRow icon="person" title="Create an account" subtitle="Issue a temporary sign-in for a new user"
+        onPress={() => router.push('/staff/accounts')} />
       <ResetCode />
     </Screen>
   );

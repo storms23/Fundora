@@ -34,7 +34,7 @@ const MISMATCH: &str = "The transaction details do not match the preview.";
 const EXTRA_AUTH: &str = "The prepared transaction asks for permissions beyond this award action.";
 
 /// The award-contract method each phone-signed action must call (see contracts/award/src/lib.rs).
-/// DEPLOY is not a call and is checked separately; EXTEND_TTL stays on the website.
+/// DEPLOY is checked separately.
 fn method_for(action: &str) -> Option<&'static str> {
     match action {
         "FUND" => Some("fund"),
@@ -47,6 +47,7 @@ fn method_for(action: &str) -> Option<&'static str> {
         "REPLACE_VERIFIER" => Some("replace_verifier"),
         "PAY" => Some("pay"),
         "REFUND" => Some("refund"),
+        "EXTEND_TTL" => Some("extend_lifetime"),
         _ => None,
     }
 }
@@ -95,6 +96,8 @@ struct Preview {
 
 #[derive(Deserialize)]
 struct Deploy {
+    award_id: String,
+    policy_hash: String,
     wasm_hash: String,
     recipient: String,
     verifier: String,
@@ -176,6 +179,7 @@ fn authorizes_only(
 /// The arguments the action's method must be called with, in contract order.
 fn expected_args(preview: &Preview, signer: [u8; 32]) -> Result<Vec<ScVal>, String> {
     let mut args = match preview.action.as_str() {
+        "EXTEND_TTL" => return Ok(vec![]),
         "SUBMIT" => {
             let digest = need(preview.evidence_digest.as_deref())?;
             vec![
@@ -214,7 +218,9 @@ fn check_call(
 
     let root = SorobanAuthorizedFunction::ContractFn(call.clone());
     // `fund` moves the money: it must carry exactly one 20 XLM transfer from this wallet to this contract.
-    let allowed = if preview.action == "FUND" {
+    let allowed = if preview.action == "EXTEND_TTL" {
+        auth.is_empty()
+    } else if preview.action == "FUND" {
         let transfer = call_of(
             contract_address(NATIVE_TOKEN)?,
             "transfer",
@@ -238,7 +244,7 @@ fn check_deploy(
     auth: &[SorobanAuthorizationEntry],
 ) -> Result<(), String> {
     let wasm = hex32(app_wasm_hash).ok_or_else(|| {
-        refuse("This app build has no award contract code hash, so it cannot deploy. Deploy on the website.")
+        refuse("This app build has no award contract code hash, so it cannot deploy. Update Fundora before deploying.")
     })?;
     let deploy = need(preview.deploy.as_ref())?;
     let HostFunction::CreateContractV2(create) = host else {
@@ -256,22 +262,17 @@ fn check_deploy(
     }
 
     let args = create.constructor_args.as_slice();
-    let [_, _, _, _, _, award_id, policy_hash, _, _, _] = args else { return Err(refuse(MISMATCH)) };
-    // shortcut: the preview carries no award_id or policy_hash, so only their shape is checked; neither moves
-    // funds. Add them to the preview if the phone should bind the requirements it shows.
-    for commitment in [award_id, policy_hash] {
-        if !matches!(commitment, ScVal::Bytes(b) if b.0.len() == 32 && b.0.iter().any(|x| *x != 0)) {
-            return Err(refuse(MISMATCH));
-        }
-    }
+    let commitment = |value: &str| {
+        hex32(value).filter(|bytes| *bytes != [0; 32]).map(bytes_arg).ok_or_else(|| refuse(MISMATCH))
+    };
     let expected = [
         ScVal::Address(account(signer)),
         wallet_arg(&deploy.verifier)?,
         wallet_arg(&deploy.recipient)?,
         ScVal::Address(contract_address(NATIVE_TOKEN)?),
         amount_arg(),
-        award_id.clone(),
-        policy_hash.clone(),
+        commitment(&deploy.award_id)?,
+        commitment(&deploy.policy_hash)?,
         u64_arg(&deploy.claim_deadline)?,
         u64_arg(&deploy.review_deadline)?,
         u64_arg(&deploy.payout_deadline)?,
@@ -320,7 +321,7 @@ pub fn sign_award_call(
     }
     let method = method_for(&preview.action);
     if method.is_none() && preview.action != "DEPLOY" {
-        return Err(refuse("This action is signed on the web, not on the phone."));
+        return Err(refuse("This award action is unsupported."));
     }
     if preview.amount_base_units != AWARD_AMOUNT.to_string() {
         return Err(refuse("The preview does not show the fixed 20 XLM award."));

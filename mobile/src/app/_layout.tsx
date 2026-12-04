@@ -96,7 +96,10 @@ function RootStack() {
       <Stack.Protected guard={status === 'signed-in'}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>
-      <Stack.Protected guard={status !== 'signed-in'}>
+      <Stack.Protected guard={status === 'password-change-required'}>
+        <Stack.Screen name="password-change" />
+      </Stack.Protected>
+      <Stack.Protected guard={status === 'signed-out'}>
         <Stack.Screen name="welcome" />
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="join" />

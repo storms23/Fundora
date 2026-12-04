@@ -1,13 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useFocusEffect } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import { BackHandler } from 'react-native';
 
 import { AmountCard, Banner, Body, Button, Details, Notice, Pill, ProjectSummary, Screen } from '@/components/ui';
 import { api } from '@/lib/api/client';
 import { anyOk, type Award, type Program } from '@/lib/api/schemas';
-import { config } from '@/lib/config';
 import { formatTestnetXlm } from '@/lib/format/amount';
 import { formatDeadline } from '@/lib/format/date';
 import { nextStep } from '@/lib/format/next-step';
@@ -162,7 +160,7 @@ export function DraftAward({
 
   const step = nextStep(award);
   const phoneCanSign = wallet.data === award.sponsor_member.public_wallet;
-  const openWeb = () => WebBrowser.openBrowserAsync(`${config.webBaseUrl}/awards/${award.id}`);
+  const restore = () => router.push({ pathname: '/onboarding/restore', params: { wallet: award.sponsor_member.public_wallet } });
   const party = (label: string, username: string, address: string) => ({
     label,
     value: `${username} · ${address}`,
@@ -188,8 +186,8 @@ export function DraftAward({
                 })
               }
             />
-          ) : step.action === 'web' || step.action === 'sign' ? (
-            <Button title="Deploy on the web" arrow onPress={openWeb} />
+          ) : step.action === 'sign' && !wallet.isPending ? (
+            <Button title="Restore sponsor wallet" onPress={restore} />
           ) : null}
           {backLink}
         </>
@@ -209,7 +207,7 @@ export function DraftAward({
       />
       {step.action === 'sign' && step.sign && !phoneCanSign && !wallet.isPending ? (
         <Notice tone="warning">
-          This phone does not hold the sponsor wallet for this award. Deploy on the web with that wallet.
+          This phone does not hold the sponsor wallet for this award. Restore the enrolled wallet to deploy.
         </Notice>
       ) : null}
       {step.action ? null : <Notice tone="warning">{step.text}</Notice>}

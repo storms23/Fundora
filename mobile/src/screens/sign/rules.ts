@@ -5,6 +5,7 @@ import type { ChainAction } from '@/lib/format/next-step';
 const ACTIONS: Record<ChainAction, true> = {
   DEPLOY: true,
   FUND: true,
+  EXTEND_TTL: true,
   CANCEL: true,
   SUBMIT: true,
   APPROVE: true,
@@ -39,6 +40,7 @@ export function prepareBody(
   const choice = choiceFrom(data, held, member);
   switch (action) {
     case 'DEPLOY':
+    case 'EXTEND_TTL':
       return { body: { params: {} } };
     case 'SUBMIT': {
       const evidence_id = data.evidence[0]?.id;
@@ -58,8 +60,36 @@ export function prepareBody(
 }
 
 /** Why this preview is not the thing the person asked for; null when it is. */
-export function mismatchReason(preview: ChainPreview, action: ChainAction, choice: Choice): string | null {
+export function mismatchReason(
+  { award, program, evidence }: AwardDetail, preview: ChainPreview, action: ChainAction, choice: Choice,
+): string | null {
+  if (preview.award_id !== award.id) return 'The preview does not identify the selected award.';
+  if (action === 'DEPLOY') {
+    const deploy = preview.deploy;
+    const seconds = (date: string) => String(Math.floor(Date.parse(date) / 1000));
+    if (award.contract_id || !award.deploy_award_id || !award.policy_hash || !deploy ||
+        deploy.award_id !== award.deploy_award_id || deploy.policy_hash !== award.policy_hash ||
+        preview.signer !== award.sponsor_member.public_wallet ||
+        deploy.recipient !== award.recipient_member.public_wallet ||
+        deploy.verifier !== award.verifier_member.public_wallet ||
+        deploy.claim_deadline !== seconds(program.claim_deadline) ||
+        deploy.review_deadline !== seconds(program.review_deadline) ||
+        deploy.payout_deadline !== seconds(program.payout_deadline)) {
+      return 'The deployment does not match the stored award terms.';
+    }
+  } else {
+    if (!award.contract_id || preview.contract_id !== award.contract_id) return 'The preview is for a different contract.';
+    if (preview.expected_version !== award.version) return 'The award version changed. Refresh the award and prepare again.';
+  }
   if (preview.action !== action) return 'The server prepared a different action than the one you chose.';
+  if (action === 'SUBMIT') {
+    const latest = evidence[0];
+    if (!latest || !latest.digest || !preview.evidence_digest ||
+        preview.evidence_revision !== latest.revision ||
+        preview.evidence_digest.toLowerCase() !== latest.digest.toLowerCase()) {
+      return 'The evidence changed. Refresh the award and prepare again.';
+    }
+  }
   if (action === 'SET_HOLD' && (choice.held === undefined || preview.held !== choice.held)) {
     return 'The server prepared a different hold change than the one you chose.';
   }

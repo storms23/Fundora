@@ -1,4 +1,4 @@
-import { jsonOk } from "@/lib/http";
+import { bearerToken, jsonOk } from "@/lib/http";
 import { loadAppUserByAuthId } from "@/lib/awards/queries";
 import { getRequestAuthUser } from "@/lib/supabase/server";
 import { sql } from "@/lib/db";
@@ -8,9 +8,11 @@ export async function GET(request: Request) {
   if (!user) {
     return jsonOk({ authenticated: false });
   }
-  const profile = await loadAppUserByAuthId(user.id);
-  if (!profile) {
-    return jsonOk({ authenticated: false });
+  const native = !!bearerToken(request);
+  const profile = await loadAppUserByAuthId(user.id, { allowMustChangePassword: native });
+  if (!profile) return jsonOk({ authenticated: false });
+  if (profile.must_change_password) {
+    return jsonOk({ authenticated: false, ...(native ? { password_change_required: true } : {}) });
   }
   const db = sql();
   const memberships = (await db`

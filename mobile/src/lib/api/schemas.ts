@@ -60,6 +60,8 @@ export const awardDetailSchema = z.object({
     version: z.string(),
     // Optional so the app still reads a server that predates them.
     contract_id: z.string().nullable().optional(),
+    deploy_award_id: z.string().nullable().optional(),
+    policy_hash: z.string().nullable().optional(),
     parties: z.object({ sponsor: party, recipient: party, verifier: party }).optional(),
     replacement_candidates: z
       .array(z.object({ member_id: z.string(), username: z.string(), public_wallet: z.string() }))
@@ -91,7 +93,7 @@ export const sessionSchema = z.union([
       z.object({ program_id: z.string(), role: z.string(), title: z.string(), public_wallet: z.string().optional() }),
     ),
   }),
-  z.object({ authenticated: z.literal(false) }),
+  z.object({ authenticated: z.literal(false), password_change_required: z.boolean().optional() }),
 ]);
 export type SessionInfo = Extract<z.infer<typeof sessionSchema>, { authenticated: true }>;
 
@@ -115,6 +117,7 @@ const opStatus = z.enum(['BUILDING', 'PREPARED', 'SIGNED', 'SUBMITTED', 'UNKNOWN
 export type OpStatus = z.infer<typeof opStatus>;
 
 export const chainPreviewSchema = z.object({
+  award_id: z.string().optional(),
   action: z.string(),
   network_passphrase: z.string(),
   signer: z.string(),
@@ -133,6 +136,8 @@ export const chainPreviewSchema = z.object({
   token_id: z.string().nullable().optional(),
   deploy: z
     .object({
+      award_id: z.string().optional(),
+      policy_hash: z.string().optional(),
       wasm_hash: z.string().nullable(),
       recipient: z.string(),
       verifier: z.string(),

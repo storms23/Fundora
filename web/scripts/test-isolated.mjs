@@ -14,6 +14,8 @@ const env = {
   ...process.env,
   PROOFPAY_TEST_ISOLATED: "1",
   STELLAR_USE_FAKE_RPC: "1",
+  MOBILE_BEARER_AUTH: "1",
+  FUNDORA_ANDROID_APK_URL: "",
   STELLAR_ALLOW_SUBMISSION: "0",
   STELLAR_WASM_HASH: "",
   NEXT_DIST_DIR: ".next-e2e",

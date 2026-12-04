@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), actor: vi.fn(), create: vi.fn(), remove: vi.fn(), query: vi.fn() }));
-vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({ auth: { getUser: mocks.getUser } }) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createSupabaseServerClient: async () => ({ auth: { getUser: mocks.getUser } }),
+  getRequestAuthUser: async (request: Request) => (await mocks.getUser(request.headers.get("authorization"))).data.user,
+}));
 vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdmin: () => ({ auth: { admin: { createUser: mocks.create, deleteUser: mocks.remove } } }) }));
 vi.mock("@/lib/awards/queries", () => ({ loadAppUserByAuthId: mocks.actor }));
 vi.mock("@/lib/db", () => ({ sql: () => mocks.query }));
@@ -37,6 +40,19 @@ describe("staff account provisioning", () => {
     expect(mocks.query.mock.calls[0][0].join(" ")).toContain("must_change_password");
     expect(JSON.stringify(await response.json())).not.toContain(body.temporary_password);
   });
+  it("accepts an active staff bearer session", async () => {
+    vi.stubEnv("MOBILE_BEARER_AUTH", "1");
+    try {
+      const response = await POST(new Request("https://proofpay.test/api/v1/admin/users", {
+        method: "POST", headers: { Authorization: "Bearer staff-token" }, body: JSON.stringify(body),
+      }));
+      expect(response.status).toBe(201);
+      expect(mocks.getUser).toHaveBeenCalledWith("Bearer staff-token");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("removes the newly created Auth account if profile creation fails", async () => {
     mocks.query.mockRejectedValueOnce(Object.assign(new Error("write failed"), { code: "23505" }));
     expect((await post(body)).status).toBe(409);

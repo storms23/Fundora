@@ -2,7 +2,6 @@ import { Redirect, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import {
-  AmountCard,
   Banner,
   Body,
   BrandBar,
@@ -22,22 +21,24 @@ import { awardStatus } from '@/lib/format/status';
 import { AwardCard } from '@/screens/award-card';
 import { ROLE_NAME } from '@/screens/projects/labels';
 import { ActivityRow, IconTile } from '@/screens/projects/parts';
-import { useActivity, useBalances, usePrograms } from '@/screens/projects/queries';
-import { useWalletAddress } from '@/screens/wallet-card';
+import { useActivity, usePrograms } from '@/screens/projects/queries';
+import { MyInvitations } from '@/screens/onboarding/my-invitations';
+import { priorityAward } from '@/screens/projects/priority';
 
 const IN_ESCROW = ['FUNDED', 'SUBMITTED', 'APPROVED', 'REJECTED'];
 const isDraft = (a: Award) => !a.last_confirmed_ledger && !a.unresolved_operation;
 
 export default function ProjectsScreen() {
+  const { user } = useSession();
+  const elsewhere = homeTab(user);
+  return elsewhere ? <Redirect href={elsewhere} /> : <ProjectList />;
+}
+
+function ProjectList() {
   const { user, reload } = useSession();
   const awards = useAwards();
   const programs = usePrograms();
   const activity = useActivity();
-  const wallet = useWalletAddress();
-  const [balance] = useBalances(wallet.data ? [wallet.data] : []);
-
-  const elsewhere = homeTab(user);
-  if (elsewhere) return <Redirect href={elsewhere} />;
   if (awards.isPending || programs.isPending || !user) return <Loading />;
 
   const refresh = () => {
@@ -46,13 +47,16 @@ export default function ProjectsScreen() {
     awards.refetch();
     programs.refetch();
     activity.refetch();
-    balance?.refetch();
   };
   const refreshing = awards.isRefetching || programs.isRefetching;
 
   const all = awards.data?.awards ?? [];
   const list = programs.data?.programs ?? [];
   const mine = all.filter((a) => a.my_roles.includes('RECIPIENT'));
+  const priority = priorityAward(mine);
+  const awaitingAward = user.memberships.filter(
+    (membership) => membership.role === 'RECIPIENT' && !mine.some((award) => award.program_id === membership.program_id),
+  );
   const sponsored = all.filter((a) => a.my_roles.includes('SPONSOR'));
   const sponsorIds = [
     ...new Set([...list.filter((p) => p.my_role === 'SPONSOR').map((p) => p.id), ...sponsored.map((a) => a.program_id)]),
@@ -73,7 +77,7 @@ export default function ProjectsScreen() {
 
   const brand = <BrandBar name={user.username} onAvatar={() => router.push('/account')} />;
 
-  if (!error && mine.length === 0 && sponsorIds.length === 0) {
+  if (!error && mine.length === 0 && awaitingAward.length === 0 && sponsorIds.length === 0) {
     // 37 for someone who may create a project, PROJECTS-STATE for everyone else.
     return (
       <Screen
@@ -91,51 +95,51 @@ export default function ProjectsScreen() {
         <IconTile icon="note" />
         {canCreate ? <Banner title="Sponsor enabled" /> : null}
         <Body>
-          {canCreate ? 'Create your first community award.' : 'No projects are available for this membership yet.'}
+          {canCreate ? 'Create your first community award.' : 'Your projects appear here once your membership is active.'}
         </Body>
-        {canCreate ? null : <Notice>Refresh to check your current memberships.</Notice>}
+        <MyInvitations />
       </Screen>
     );
   }
 
   const roles = [...new Set(user.memberships.map((m) => ROLE_NAME[m.role as keyof typeof ROLE_NAME] ?? m.role))];
   const recent = activity.data?.items.slice(0, 3) ?? [];
-  const funds = balance?.data;
 
   return (
     <Screen top={brand} refreshing={refreshing} onRefresh={refresh}>
-      <PageTitle title={user.username} subtitle={roles.join(' · ') || 'Sponsor'} />
+      <PageTitle title="Projects" subtitle={roles.join(' · ') || undefined} />
       {error ? <Notice tone="danger">{error.message}</Notice> : null}
-      <AmountCard
-        label="Wallet balance"
-        chip="Stellar Testnet"
-        amount={
-          wallet.isPending
-            ? 'Checking…'
-            : !wallet.data
-              ? 'No wallet'
-              : balance?.error
-                ? 'Unavailable'
-                : funds === undefined
-                  ? 'Checking…'
-                  : funds === null
-                    ? 'Not funded'
-                    : formatTestnetXlm(funds)
-        }
-        caption="Testnet XLM has no real value"
-        linkLabel={wallet.data ? 'Wallet details' : 'Set up wallet'}
-        onLink={() => router.push('/wallet')}
-      />
-
-      {mine.map((a) => (
-        <AwardCard
-          key={a.id}
-          award={a}
-          title={title(a.program_id)}
-          subtitle={sponsorName(a.program_id)}
-          amount={amount(a)}
+      {priority ? (
+        <>
+          <Heading flush>Up next</Heading>
+          <AwardCard
+            award={priority}
+            title={title(priority.program_id)}
+            subtitle={sponsorName(priority.program_id)}
+            amount={amount(priority)}
+            featured
+          />
+        </>
+      ) : null}
+      {mine.filter((award) => award.id !== priority?.id).map((award) => (
+        <ListRow
+          key={award.id}
+          icon="note"
+          title={title(award.program_id)}
+          subtitle={award.unresolved_operation ? 'Transaction awaiting confirmation' : awardStatus(award.status).label}
+          onPress={() => router.push(`/awards/${award.id}`)}
         />
       ))}
+      {awaitingAward.map((membership) => (
+        <ListRow
+          key={membership.program_id}
+          icon="note"
+          title={membership.title}
+          subtitle="Your sponsor will assign an award."
+          onPress={() => router.push(`/programs/${membership.program_id}`)}
+        />
+      ))}
+      <MyInvitations />
 
       {sponsorIds.flatMap((programId) => {
         const owned = sponsored.filter((a) => a.program_id === programId);

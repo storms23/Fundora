@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 
 import { Body, BrandBar, Card, Heading, Hero, Loading, Notice, Pill, ProjectSummary, Screen, StatusPill } from '@/components/ui';
 import { useAwards } from '@/hooks/use-awards';
+import { MyInvitations } from '@/screens/onboarding/my-invitations';
 import { useSession } from '@/hooks/use-session';
 import type { Award } from '@/lib/api/schemas';
 import { nextStep } from '@/lib/format/next-step';
@@ -43,6 +44,7 @@ export default function ReviewsScreen() {
       refreshing={isRefetching}
       onRefresh={refetch}>
       {error ? <Notice tone="danger">{error.message}</Notice> : null}
+      <MyInvitations />
       <Heading flush>Assigned reviews</Heading>
       <Body muted>
         Signed in as {user?.username}. Reviews assigned to you as an active verifier.

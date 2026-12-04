@@ -23,6 +23,7 @@ import { formatTestnetXlm } from '@/lib/format/amount';
 import { formatDeadline } from '@/lib/format/date';
 import { AwardCard } from '@/screens/award-card';
 import { DraftAward } from '@/screens/projects/draft-award';
+import { ProgramExport } from '@/screens/projects/export';
 import { back, Unavailable } from '@/screens/projects/parts';
 import { usePrograms } from '@/screens/projects/queries';
 
@@ -141,7 +142,7 @@ export default function ProgramScreen() {
         <Notice>
           {sponsor && waiting.length === 0
             ? 'No awards yet. Invite a recipient; their award can be created once their wallet is linked.'
-            : 'No awards yet.'}
+            : program.my_role === 'RECIPIENT' ? 'Your sponsor will assign an award.' : 'No awards yet.'}
         </Notice>
       ) : null}
       {list.map((a) =>
@@ -158,6 +159,7 @@ export default function ProgramScreen() {
         ),
       )}
 
+      {sponsor || program.my_role === 'VERIFIER' ? <ProgramExport id={id} /> : null}
       <Heading>Requirement</Heading>
       <Body>{program.requirements_text}</Body>
       <Details

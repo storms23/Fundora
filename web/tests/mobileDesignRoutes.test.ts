@@ -59,6 +59,7 @@ import { POST as reissue } from "@/app/api/v1/invites/[id]/reissue/route";
 import { POST as challenge } from "@/app/api/v1/invites/[id]/wallet-challenge/route";
 import { POST as proof } from "@/app/api/v1/invites/[id]/wallet-proof/route";
 import { POST as preview } from "@/app/api/v1/invites/preview/route";
+import { GET as mine } from "@/app/api/v1/invites/mine/route";
 import { POST as redeem } from "@/app/api/v1/invites/redeem/route";
 import { GET as status } from "@/app/api/v1/operations/[id]/status/route";
 import { POST as createAward } from "@/app/api/v1/programs/[id]/awards/route";
@@ -117,6 +118,32 @@ beforeEach(() => {
   mocks.tokenSignIn.mockResolvedValue({ data: { session: { access_token: "a", refresh_token: "r", expires_at: 5 } }, error: null });
   mocks.adminSignOut.mockResolvedValue({ error: null });
   on("insert into login_attempt", [{ failed_attempts: 1 }]);
+});
+
+describe("Android account setup", () => {
+  it("returns only setup state to a bearer session with a temporary password", async () => {
+    mocks.appUser.mockResolvedValue({ ...staff, must_change_password: true });
+    expect(await (await session(app())).json()).toEqual({ authenticated: false, password_change_required: true });
+    expect(mocks.appUser).toHaveBeenCalledWith("me", { allowMustChangePassword: true });
+    expect(ran("from program_member")).toHaveLength(0);
+  });
+
+  it("returns only the signed-in account's accepted invitations and public resume fields", async () => {
+    on("from program_invite i", [{ id: ID, program_id: OTHER, program_title: "Garden", role: "RECIPIENT",
+      expires_at: future(), redeemed_by: "me", proved_at: null, member_id: null }]);
+    const response = await mine(app());
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(await response.json()).toEqual({ invitations: [
+      { id: ID, program_id: OTHER, program_title: "Garden", role: "RECIPIENT", status: "redeemed" },
+    ] });
+    expect(ran("where i.redeemed_by = ?")[0].values).toContain("me");
+  });
+
+  it("refuses invitation lookup without an active app account", async () => {
+    mocks.appUser.mockResolvedValue(null);
+    expect((await mine(app())).status).toBe(401);
+    expect(ran("from program_invite")).toHaveLength(0);
+  });
 });
 
 describe("codes and wallet proof", () => {
@@ -342,11 +369,11 @@ describe("wallet proof", () => {
     on("from program_invite where id", [invite]);
     on("update wallet_challenge set used_at", [{ message: "challenge-text" }]);
     on("insert into program_member", [{ id: "member" }]);
-    expect(await (await send()).json()).toEqual({ status: "active" });
+    expect(await (await send()).json()).toEqual({ status: "active", program_id: "p" });
     expect(ran("insert into program_member")).toHaveLength(1);
     on("from program_invite where id", [{ ...invite, role: "VERIFIER" }]);
     mocks.calls.length = 0;
-    expect(await (await send()).json()).toEqual({ status: "awaiting_staff" });
+    expect(await (await send()).json()).toEqual({ status: "awaiting_staff", program_id: "p" });
     expect(ran("insert into program_member")).toHaveLength(0);
   });
 

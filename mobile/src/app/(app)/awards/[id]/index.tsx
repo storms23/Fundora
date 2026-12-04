@@ -1,11 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 
-import { Body, Button, Heading, Loading, Notice, Screen } from '@/components/ui';
+import { Button, Heading, Loading, Notice, Screen } from '@/components/ui';
 import { useAward } from '@/hooks/use-awards';
-import { config } from '@/lib/config';
 import { formatDeadline } from '@/lib/format/date';
 import { nextStep, type ChainAction } from '@/lib/format/next-step';
 import { remindBefore } from '@/lib/reminders';
@@ -48,7 +46,7 @@ export default function AwardDetailScreen() {
 
   // Refreshes the award, its cases and its transactions, which share the key prefix.
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['award', id] });
-  const openWeb = () => void WebBrowser.openBrowserAsync(`${config.webBaseUrl}/awards/${id}`);
+  const restore = () => router.push({ pathname: '/onboarding/restore', params: { wallet: myWallet } });
   const sign = (action?: ChainAction) => () =>
     router.push({ pathname: '/awards/[id]/sign', params: action ? { id, action } : { id } });
   const note = (action: string) => () => router.push({ pathname: '/awards/[id]/review', params: { id, action } });
@@ -85,14 +83,13 @@ export default function AwardDetailScreen() {
 
   const usable = (action: Action) => !(action.chain && mismatch);
   const blockedByWallet = mismatch && [...nextUp, ...also].some((a) => a.chain);
-  const needsWeb = blockedByWallet || (can.deploy && !canDeploy);
   const resumable = award.unresolved_operation && !!award.my_open_operation;
   const finished = ['PAID', 'REFUNDED', 'CANCELLED'].includes(status);
   const [first, ...later] = nextUp.filter(usable);
   const primary: Action | undefined = resumable
     ? { title: 'Check transaction', run: sign() }
     : (first ??
-      (needsWeb ? { title: 'Continue on the web', run: openWeb } : finished ? undefined : { title: 'Check again', run: refresh }));
+      (blockedByWallet ? { title: 'Restore award wallet', run: restore } : finished ? undefined : { title: 'Check again', run: refresh }));
   const others = [...(resumable && first ? [first] : []), ...later, ...also.filter(usable)];
 
   const text = resumable
@@ -134,8 +131,7 @@ export default function AwardDetailScreen() {
       {mismatch && blockedByWallet ? (
         <Notice tone="warning">
           Signing needs your award wallet {myWallet}
-          {wallet.data ? `, but this phone's wallet is ${wallet.data}` : ', and this phone has no wallet'}. Sign on the web
-          with that wallet.
+          {wallet.data ? `, but this phone's wallet is ${wallet.data}` : ', and this phone has no wallet'}. Restore the enrolled wallet to sign.
         </Notice>
       ) : null}
       {error ? <Notice tone="danger">{error.message}</Notice> : null}
@@ -160,10 +156,10 @@ export default function AwardDetailScreen() {
         <Button title={`Remind me a day before the ${reminder.label} deadline`} variant="secondary" onPress={remind} />
       ) : null}
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
-      {needsWeb && !first && !resumable ? null : (
-        <Button title="Open this award on the web" variant="secondary" onPress={openWeb} />
-      )}
-      <Body muted>Extending the contract lifetime is done on the website.</Body>
+      {can.deploy && !canDeploy ? <Notice tone="warning">Deployment needs an Android build with the approved contract code.</Notice> : null}
+      {award.contract_id && award.my_roles.length > 0 && !award.unresolved_operation && !mismatch ? (
+        <Button title="Extend contract storage" variant="secondary" onPress={sign('EXTEND_TTL')} />
+      ) : null}
     </Screen>
   );
 }

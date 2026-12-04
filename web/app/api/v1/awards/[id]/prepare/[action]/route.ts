@@ -554,6 +554,7 @@ export async function POST(
     }
     const deploy = resolvedAction === "DEPLOY" ? binding.manifest : null;
     const preview = {
+      award_id: id,
       // What the phone signer checks the envelope against (docs/mobile/REDESIGN_PLAN.md, Interface 1).
       ...(resolvedAction === "DEPLOY" ? {} : { contract_id: text(reservedRow.contract_id) }),
       ...(resolvedAction === "SET_HOLD" ? { held: (parsed.data.params as { held?: unknown }).held === true } : {}),
@@ -561,6 +562,8 @@ export async function POST(
       ...(deploy
         ? {
             deploy: {
+              award_id: text(deploy.award_id),
+              policy_hash: text(deploy.policy_hash),
               wasm_hash: process.env.STELLAR_WASM_HASH?.toLowerCase() || null,
               recipient: text(deploy.recipient),
               verifier: text(deploy.verifier),

@@ -33,7 +33,7 @@ const CODES: Record<string, string> = {
   PREPARATION_FAILED: 'Could not prepare the transaction. Check that your wallet has Testnet XLM on the Account tab.',
   SOURCE_CHECK_REQUIRED: 'Confirm you checked the original source first.',
   DEADLINE: 'The deadline for this action has passed.',
-  HELD: 'A hold blocks this action. Clear it on the website first.',
+  HELD: 'A hold blocks this action. Ask the person who placed it to clear it in Award holds.',
   INVALID_STATE: 'This action is not allowed in the award’s current status.',
   ACTION_DENIED: 'Your role or linked wallet cannot sign this action.',
   FORBIDDEN: 'Your role or linked wallet cannot sign this action.',
@@ -44,7 +44,7 @@ const CODES: Record<string, string> = {
   MODE_MISMATCH: 'This server runs in local test mode and does not accept real Testnet signatures. Nothing was sent.',
   RPC_UNAVAILABLE: 'Stellar Testnet is not reachable right now. Try again in a minute.',
   AWARD_STATE_OUT_OF_SYNC: 'Fundora and Testnet disagree about this award. Try again shortly.',
-  VERIFIER_SYNC_REQUIRED: 'The verifier changed. The sponsor must finish that change on the website first.',
+  VERIFIER_SYNC_REQUIRED: 'The verifier change is still syncing. Ask the sponsor to check the transaction in Fundora.',
 };
 
 let onUnauthorized: () => void = () => undefined;

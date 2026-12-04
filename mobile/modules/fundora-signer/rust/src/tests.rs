@@ -73,6 +73,8 @@ fn preview(action: &str) -> Value {
         preview["token_id"] = json!(NATIVE_TOKEN);
         preview["deploy"] = json!({
             "wasm_hash": WASM,
+            "award_id": "11".repeat(32),
+            "policy_hash": "22".repeat(32),
             "recipient": RECIPIENT,
             "verifier": VERIFIER,
             "claim_deadline": "1800000000",
@@ -362,6 +364,8 @@ fn deploy_checks_the_code_the_deployer_and_every_constructor_argument() {
         (2, other_wallet()),
         (3, ScVal::Address(contract_address(NEW_CONTRACT).unwrap())),
         (4, ScVal::I128(Int128Parts { hi: 0, lo: 1 })),
+        (5, bytes_arg([3; 32])),
+        (6, bytes_arg([4; 32])),
         (5, ScVal::Void),
         (5, bytes_arg([0; 32])),
         (6, ScVal::Bytes(stellar_xdr::ScBytes(vec![1u8; 31].try_into().unwrap()))),
@@ -404,7 +408,7 @@ fn deploy_trusts_only_the_code_hash_built_into_the_app() {
     let deploy = preview("DEPLOY");
     let sign = |app_hash: &str, preview: &Value| sign_award_call(DEPLOY_XDR, &preview.to_string(), app_hash, &secret(7), NOW);
     for missing in ["", "abc"] {
-        assert!(sign(missing, &deploy).unwrap_err().ends_with("Deploy on the website. Nothing was signed."));
+        assert!(sign(missing, &deploy).unwrap_err().ends_with("Update Fundora before deploying. Nothing was signed."));
     }
     // Server and envelope agree with each other, but not with the app.
     assert!(sign(&"ee".repeat(32), &deploy).unwrap_err().contains("not the one built into this app"));
@@ -457,10 +461,22 @@ fn refuses_another_source_account_or_another_expected_wallet() {
 }
 
 #[test]
-fn refuses_web_only_actions_extra_operations_and_memos() {
+fn extends_the_selected_contract_without_args_or_asset_permissions() {
+    let ttl = preview("EXTEND_TTL");
+    let envelope = |args: Vec<ScVal>, keep_auth: bool| tampered_invoke("PAY", |invoke| {
+        invoke.host_function = HostFunction::InvokeContract(call_of(contract_address(CONTRACT).unwrap(), "extend_lifetime", args));
+        if !keep_auth { invoke.auth = Default::default(); }
+    });
+    assert!(sign_with(&envelope(vec![], false), &ttl).is_ok());
+    refused(&envelope(vec![ScVal::U64(3)], false), &ttl, "do not match");
+    refused(&envelope(vec![], true), &ttl, "permissions");
+}
+
+#[test]
+fn refuses_unknown_actions_extra_operations_and_memos() {
     let mut ttl = preview("PAY");
-    ttl["action"] = json!("EXTEND_TTL");
-    refused(PAY_XDR, &ttl, "signed on the web");
+    ttl["action"] = json!("UNRECOGNIZED");
+    refused(PAY_XDR, &ttl, "unsupported");
     let two = tampered("PAY", |tx| {
         let mut operations = tx.operations.to_vec();
         operations.push(Operation {

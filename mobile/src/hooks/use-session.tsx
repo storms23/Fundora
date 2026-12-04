@@ -8,12 +8,10 @@ import { anyOk, loginSchema, sessionSchema, type SessionInfo } from '@/lib/api/s
 import { clearTokens, getAccessToken, saveTokens, type Tokens } from '@/lib/auth/session';
 import { clearAllLocalEvidence } from '@/lib/evidence/drafts';
 
-type SignInResult = 'ok' | 'password-change-required';
-
 type SessionState = {
-  status: 'loading' | 'signed-out' | 'signed-in';
+  status: 'loading' | 'signed-out' | 'password-change-required' | 'signed-in';
   user: SessionInfo | null;
-  signIn: (username: string, password: string) => Promise<SignInResult>;
+  signIn: (username: string, password: string) => Promise<void>;
   /** Start a session from tokens the server issued (invite redemption), then open `then`. */
   adopt: (tokens: Tokens, then?: Href) => Promise<void>;
   /** The screen `adopt` asked for, once; the signed-in layout opens it after it has mounted. */
@@ -32,7 +30,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const loadUser = useCallback(async () => {
     const session = await api('/api/v1/session', sessionSchema);
-    if (!session.authenticated) throw new Error('signed out');
+    if (!session.authenticated) {
+      if (!session.password_change_required) throw new Error('Your session ended. Sign in again.');
+      setUser(null);
+      setStatus('password-change-required');
+      return;
+    }
     setUser(session);
     setStatus('signed-in');
   }, []);
@@ -67,14 +70,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [loadUser, expire]);
 
   const signIn = useCallback(
-    async (username: string, password: string): Promise<SignInResult> => {
+    async (username: string, password: string) => {
       const result = await api('/api/v1/session/login', loginSchema, {
         method: 'POST',
         auth: false,
         body: { username: username.trim(), password, client: 'mobile' },
       });
-      // The server keeps first-login accounts gated until the password is changed on the web.
-      if (result.password_change_required) return 'password-change-required';
       if (!result.access_token || !result.refresh_token || !result.expires_at) {
         throw new Error('Mobile sign-in is not enabled on this server.');
       }
@@ -83,8 +84,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         refresh_token: result.refresh_token,
         expires_at: result.expires_at,
       });
+      if (result.password_change_required) {
+        setStatus('password-change-required');
+        return;
+      }
       await loadUser();
-      return 'ok';
     },
     [loadUser],
   );

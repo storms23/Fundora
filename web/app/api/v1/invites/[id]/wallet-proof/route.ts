@@ -46,14 +46,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       }
       if (invite.role === "VERIFIER") {
         await tx`update program_invite set public_wallet = ${wallet}, proved_at = now() where id = ${id}`;
-        return "awaiting_staff" as const;
+        return { status: "awaiting_staff", program_id: invite.program_id };
       }
       const [member] = await tx`insert into program_member (program_id, user_id, role, public_wallet)
         values (${invite.program_id}, ${user.id}, 'RECIPIENT', ${wallet}) returning id`;
       await tx`update program_invite set public_wallet = ${wallet}, proved_at = now(), member_id = ${member.id} where id = ${id}`;
-      return "active" as const;
+      return { status: "active", program_id: invite.program_id };
     });
-    if (result === "active" || result === "awaiting_staff") return jsonOk({ status: result });
+    if (typeof result !== "string") return jsonOk(result);
     if (result === "NOT_FOUND") return notFound();
     return jsonError(result, FAILURES[result][0], FAILURES[result][1]);
   } catch (error) {

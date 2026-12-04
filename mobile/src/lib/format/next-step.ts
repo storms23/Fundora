@@ -12,10 +12,11 @@ export type ChainAction =
   | 'SET_HOLD'
   | 'REPLACE_VERIFIER'
   | 'PAY'
-  | 'REFUND';
+  | 'REFUND'
+  | 'EXTEND_TTL';
 
 /** What the primary button on an award does. `web`: this build cannot do it on the phone. */
-export type NextAction = 'add-evidence' | 'web' | 'review' | 'sign' | 'holds' | 'refund' | null;
+export type NextAction = 'add-evidence' | 'review' | 'sign' | 'holds' | 'refund' | null;
 
 /** `sign` is the chain action the phone wallet signs; absent on a `sign` step means "resume the open one". */
 export type NextStep = { text: string; action: NextAction; sign?: ChainAction };
@@ -61,7 +62,7 @@ export function nextStep(award: Award, now = Date.now(), canDeploy = !!process.e
       if (award.unresolved_operation) return unresolved(award);
       return canDeploy
         ? { text: 'Review and sign the award deployment.', action: 'sign', sign: 'DEPLOY' }
-        : { text: 'Deploy this award on the web.', action: 'web' };
+        : { text: 'Deployment needs an Android build with the approved contract code.', action: null };
     }
     return { text: 'Waiting for the sponsor to fund this award on Testnet.', action: null };
   }
