@@ -91,7 +91,7 @@ export const sessionSchema = z.union([
       z.object({ program_id: z.string(), role: z.string(), title: z.string(), public_wallet: z.string().optional() }),
     ),
   }),
-  z.object({ authenticated: z.literal(false) }),
+  z.object({ authenticated: z.literal(false), password_change_required: z.boolean().optional() }),
 ]);
 export type SessionInfo = Extract<z.infer<typeof sessionSchema>, { authenticated: true }>;
 

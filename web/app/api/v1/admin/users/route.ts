@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getRequestAuthUser } from "@/lib/supabase/server";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { loadAppUserByAuthId } from "@/lib/awards/queries";
 
@@ -12,8 +12,7 @@ const Body = z.object({
 
 export async function POST(request: Request) {
   if (!requireSameOrigin(request)) return jsonError("ORIGIN_MISMATCH", 403);
-  const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getRequestAuthUser(request);
   const staff = user && await loadAppUserByAuthId(user.id);
   if (!staff?.is_active) return jsonError("UNAUTHENTICATED", 401);
   if (!staff.is_staff) return jsonError("FORBIDDEN", 403);

@@ -55,6 +55,8 @@ export default function StaffScreen() {
         subtitle="Let an account create its first project"
         onPress={() => router.push('/staff/sponsors')}
       />
+      <ListRow icon="person" title="Create an account" subtitle="Issue a temporary sign-in for a new user"
+        onPress={() => router.push('/staff/accounts')} />
       <ResetCode />
     </Screen>
   );

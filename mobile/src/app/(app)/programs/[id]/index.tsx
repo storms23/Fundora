@@ -23,6 +23,7 @@ import { formatTestnetXlm } from '@/lib/format/amount';
 import { formatDeadline } from '@/lib/format/date';
 import { AwardCard } from '@/screens/award-card';
 import { DraftAward } from '@/screens/projects/draft-award';
+import { ProgramExport } from '@/screens/projects/export';
 import { back, Unavailable } from '@/screens/projects/parts';
 import { usePrograms } from '@/screens/projects/queries';
 
@@ -158,6 +159,7 @@ export default function ProgramScreen() {
         ),
       )}
 
+      {sponsor || program.my_role === 'VERIFIER' ? <ProgramExport id={id} /> : null}
       <Heading>Requirement</Heading>
       <Body>{program.requirements_text}</Body>
       <Details
