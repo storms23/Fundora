@@ -1,33 +1,27 @@
-import { NativeTabs } from 'expo-router/native-tabs';
+import { Tabs } from 'expo-router/js-tabs';
 
-import { useTheme } from '@/constants/theme';
-import { useSession } from '@/hooks/use-session';
+import { TabBar } from '@/components/tab-bar';
+import { homeTab, useSession } from '@/hooks/use-session';
 
 export default function TabsLayout() {
-  const theme = useTheme();
   const { user } = useSession();
   const isVerifier = !!user?.memberships.some((m) => m.role === 'VERIFIER');
-  // A verifier-only account has no awards of its own: show Reviews instead of an empty tab.
-  const hasAwards = !!user?.memberships.some((m) => m.role === 'RECIPIENT' || m.role === 'SPONSOR');
+  // A verifier-only or staff-only account has no awards of its own. "/" stays a route (removing it let
+  // the navigator open an arbitrary tab): it is left out of the bar and redirects.
+  const hidden = homeTab(user) ? 'index' : undefined;
 
   return (
-    <NativeTabs
-      backgroundColor={theme.surface}
-      indicatorColor={theme.accentSoft}
-      tintColor={theme.accent}
-      labelStyle={{ selected: { color: theme.accent } }}>
-      <NativeTabs.Trigger name="index" hidden={!hasAwards && isVerifier}>
-        <NativeTabs.Trigger.Label>Awards</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="rosette" md="workspace_premium" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="reviews" hidden={!isVerifier}>
-        <NativeTabs.Trigger.Label>Reviews</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="checklist" md="fact_check" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="account">
-        <NativeTabs.Trigger.Label>Account</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="person.crop.circle" md="account_circle" />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <Tabs screenOptions={{ headerShown: false, animation: 'fade' }} tabBar={(props) => <TabBar {...props} hidden={hidden} />}>
+      <Tabs.Screen name="index" />
+      <Tabs.Protected guard={isVerifier}>
+        <Tabs.Screen name="reviews" />
+      </Tabs.Protected>
+      <Tabs.Protected guard={!!user?.is_staff}>
+        <Tabs.Screen name="staff" />
+      </Tabs.Protected>
+      <Tabs.Screen name="activity" />
+      <Tabs.Screen name="wallet" />
+      <Tabs.Screen name="account" />
+    </Tabs>
   );
 }
