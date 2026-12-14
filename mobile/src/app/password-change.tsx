@@ -41,7 +41,7 @@ export default function PasswordChangeScreen() {
       subtitle="Choose a new password to finish setting up your account."
       footer={
         <>
-          <Button title="Save password" onPress={submit} loading={busy} disabled={!ready} />
+          <Button title="Save password" arrow onPress={submit} loading={busy} disabled={!ready} />
           <Button title="Sign out" variant="link" disabled={busy} onPress={() => void signOut()} />
         </>
       }>

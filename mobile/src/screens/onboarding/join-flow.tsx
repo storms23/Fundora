@@ -134,10 +134,10 @@ export function JoinFlow({ signedIn = false }: { signedIn?: boolean }) {
       <Screen
         {...chrome}
         title={signedIn ? 'Enter your invite code' : 'Join Fundora'}
-        subtitle="A project sponsor gives you a one-time invite code."
+        subtitle="Your project sponsor will share a one-time invite code with you."
         footer={
           <>
-            <Button title="Check code" onPress={check} loading={busy} disabled={!code.trim()} />
+            <Button title="Check code" arrow onPress={check} loading={busy} disabled={!code.trim()} />
             {signedIn ? null : (
               <Button title="Already have an account? Sign in" variant="link" onPress={() => router.push('/sign-in')} />
             )}

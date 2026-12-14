@@ -53,7 +53,7 @@ export default function RecoverScreen() {
       subtitle="Ask Fundora staff for a reset code. It works once and expires after 24 hours."
       footer={
         <>
-          <Button title="Set new password" onPress={submit} loading={busy} disabled={!ready} />
+          <Button title="Set new password" arrow onPress={submit} loading={busy} disabled={!ready} />
           <Button title="Back to sign in" variant="link" onPress={toSignIn} />
         </>
       }>

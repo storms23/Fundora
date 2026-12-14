@@ -24,7 +24,7 @@ An explicit current user instruction takes precedence within its authorized scop
 5. Run targeted checks, then full regression at integration/release gates. Inspect every result. If a check cannot run, mark NOT RUN with reason and consequence.
 6. Update docs and evidence. Report changed behavior, checks, known limits, and next task. A commit or PR is not a deployment authorization.
 
-No feature expansion by implication: AI, public registration, real identities, Mainnet, real money, pooled grants, and custom wallet custody remain outside this MVP. Ask only for changed scope, spending, hosting/publishing, or an actual unresolved dependency; do not ask again for routine choices already covered by the handoff.
+No feature expansion by implication: AI beyond Fundora Guide, public registration, real identities, Mainnet, real money, pooled grants, and custom wallet custody remain outside this MVP. Ask only for changed scope, spending, hosting/publishing, or an actual unresolved dependency; do not ask again for routine choices already covered by the handoff.
 
 ## Code and persistence conventions
 

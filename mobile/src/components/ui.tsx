@@ -1,7 +1,7 @@
 // The design's building blocks (docs/mobile/REDESIGN_PLAN.md). Screens compose these; they do not
 // restyle them. All motion comes from constants/motion.
 import { Image } from 'expo-image';
-import { Children, isValidElement, useState, type ReactNode } from 'react';
+import { Children, isValidElement, useEffect, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -19,7 +19,6 @@ import {
 } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useEffect } from 'react';
 
 import { Icon, type IconName } from '@/components/icon';
 import { appear, Duration, enter, PRESS_SCALE, pressSpring, reflow } from '@/constants/motion';
@@ -62,7 +61,8 @@ export function TestnetBanner() {
       accessibilityRole="text"
       accessibilityLabel="Testnet only. Testnet XLM has no real monetary value."
       style={[styles.testnet, { backgroundColor: theme.coralSoft }]}>
-      <Text style={[Type.meta, { color: theme.coral }]}>Testnet XLM — no real monetary value</Text>
+      <Icon name="info" size={14} color={theme.coral} />
+      <Text style={[Type.meta, styles.flexGap, { color: theme.coral }]}>Testnet XLM — no real monetary value</Text>
     </View>
   );
 }
@@ -94,6 +94,7 @@ export function Screen({
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const gutters = { paddingLeft: Math.max(insets.left, Spacing.page), paddingRight: Math.max(insets.right, Spacing.page) };
   return (
     // Android draws edge to edge, so the keyboard would otherwise cover the fields and the pinned actions.
     <KeyboardAvoidingView
@@ -103,9 +104,9 @@ export function Screen({
         style={styles.fill}
         contentInsetAdjustmentBehavior={header ? 'automatic' : 'never'}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.screen, !header && { paddingTop: Spacing.two }]}
+        contentContainerStyle={[styles.screen, gutters, !header && { paddingTop: Spacing.two }]}
         refreshControl={
-          onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={theme.accent} /> : undefined
+          onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={theme.accent} colors={[theme.accent]} progressBackgroundColor={theme.surface} /> : undefined
         }>
         {top}
         <TestnetBanner />
@@ -123,7 +124,7 @@ export function Screen({
       {footer ? (
         <Animated.View
           entering={appear}
-          style={[styles.footer, { backgroundColor: theme.background, paddingBottom: Math.max(insets.bottom, Spacing.three) }]}>
+          style={[styles.footer, gutters, { backgroundColor: theme.surface, borderTopColor: theme.line, paddingBottom: Math.max(insets.bottom, Spacing.three) }]}>
           {footer}
         </Animated.View>
       ) : null}
@@ -138,13 +139,13 @@ export function PageTitle({ title, subtitle }: { title: string; subtitle?: strin
       <Text accessibilityRole="header" style={[Type.title, { color: theme.text }]}>
         {title}
       </Text>
-      {subtitle ? <Text style={[Type.label, { color: theme.textSecondary }]}>{subtitle}</Text> : null}
+      {subtitle ? <Text style={[Type.body, { color: theme.textSecondary }]}>{subtitle}</Text> : null}
     </View>
   );
 }
 
 export function LeafMark({ size = 32 }: { size?: number }) {
-  return <Image source={leafMark} style={{ width: size, height: (size * 28) / 32 }} contentFit="contain" />;
+  return <Image source={leafMark} style={{ width: size, height: (size * 28) / 32 }} contentFit="contain" importantForAccessibility="no" />;
 }
 
 export function initials(name: string) {
@@ -154,7 +155,8 @@ export function initials(name: string) {
 
 export function Avatar({ name, size = 48, onPress, label }: { name: string; size?: number; onPress?: () => void; label?: string }) {
   const theme = useTheme();
-  const style = [styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: theme.accentSoft }];
+  const diameter = onPress ? Math.max(48, size) : size;
+  const style = [styles.avatar, { width: diameter, height: diameter, borderRadius: diameter / 2, backgroundColor: theme.accentSoft, borderColor: theme.line }];
   const text = <Text style={[Type.label, { color: theme.accent }]}>{initials(name)}</Text>;
   if (!onPress) return <View style={style}>{text}</View>;
   return (
@@ -170,8 +172,10 @@ export function BrandBar({ name, onAvatar }: { name?: string; onAvatar?: () => v
   return (
     <View style={styles.brandBar}>
       <View style={styles.brand}>
-        <LeafMark />
-        <Text style={[Type.section, { color: theme.text }]}>Fundora</Text>
+        <View style={[styles.brandMark, { backgroundColor: theme.cardFallback }]}>
+          <LeafMark size={25} />
+        </View>
+        <Text style={[Type.section, styles.wordmark, { color: theme.text }]}>Fundora</Text>
       </View>
       {name ? <Avatar name={name} onPress={onAvatar} label="Open account" /> : null}
     </View>
@@ -194,8 +198,7 @@ export function Card({
   const theme = useTheme();
   const style = [
     styles.card,
-    featured && styles.featured,
-    { backgroundColor: tinted ? theme.accentSoft : theme.surface, borderColor: featured ? theme.cardLine : tinted ? theme.accentSoft : theme.line },
+    { backgroundColor: tinted ? theme.accentSoft : theme.surface, borderColor: featured ? theme.accent : theme.line },
   ];
   if (!onPress) return <View style={style}>{children}</View>;
   return (
@@ -229,22 +232,22 @@ export function AmountCard({
         { backgroundColor: theme.cardFallback, borderColor: theme.cardLine, experimental_backgroundImage: theme.cardGradient },
       ]}>
       <Image source={contours} style={styles.contours} contentFit="contain" importantForAccessibility="no" />
-      <View style={styles.inline}>
-        <Text style={[Type.label, { color: theme.onDark }]}>{label}</Text>
+      <View style={styles.amountHeader}>
+        <Text style={[Type.eyebrow, styles.flexGap, { color: theme.quietDark }]}>{label}</Text>
         {chip ? (
-          <View style={[styles.pill, { backgroundColor: '#e4f3e6' }]}>
-            <Text style={[Type.meta, { color: '#103e2b' }]}>{chip}</Text>
+          <View style={[styles.pill, { backgroundColor: theme.primary }]}>
+            <Text style={[Type.meta, { color: theme.onPrimary }]}>{chip}</Text>
           </View>
         ) : null}
       </View>
-      <Animated.Text key={amount} entering={appear} style={[Type.amount, { color: '#ffffff' }]} adjustsFontSizeToFit numberOfLines={1}>
+      <Animated.Text key={amount} entering={appear} style={[Type.amount, styles.amount, { color: theme.onDark }]} adjustsFontSizeToFit numberOfLines={1}>
         {amount}
       </Animated.Text>
       {caption ? <Text style={[Type.label, { color: theme.quietDark }]}>{caption}</Text> : null}
       {linkLabel && onLink ? (
-        <Tap onPress={onLink} style={styles.cardLink}>
-          <Text style={[Type.label, { color: theme.onDark }]}>{linkLabel}</Text>
-          <Icon name="forward" size={18} color={theme.onDark} />
+        <Tap onPress={onLink} style={[styles.cardLink, { borderTopColor: theme.cardLine }]}>
+          <Text style={[Type.label, styles.flexGap, { color: theme.onDark }]}>{linkLabel}</Text>
+          <Icon name="forward" size={18} color={theme.primary} />
         </Tap>
       ) : null}
     </View>
@@ -300,7 +303,7 @@ export function Details({ rows, inline }: { rows: (Detail | null | false | undef
             inline ? styles.detailInline : styles.detailStacked,
             inline && i > 0 && { borderTopWidth: 1, borderTopColor: theme.line },
           ]}>
-          <Text style={[inline ? Type.label : Type.meta, { color: theme.textSecondary }]}>{row.label}</Text>
+          <Text style={[inline ? Type.label : Type.meta, inline && styles.detailLabel, { color: theme.textSecondary }]}>{row.label}</Text>
           {row.chip ? (
             <Pill label={row.value} tone={row.chip} />
           ) : (
@@ -356,9 +359,9 @@ export function Hero({
   return (
     <View style={styles.hero}>
       <Animated.View entering={appear} style={[styles.heroArt, { backgroundColor: c.bg }]}>
-        <Icon name={icon} size={44} color={c.fg} />
+        <Icon name={icon} size={34} color={c.fg} />
       </Animated.View>
-      <Text accessibilityRole="header" style={[Type.title, styles.center, { color: theme.text }]}>
+      <Text accessibilityRole="header" style={[Type.section, styles.center, { color: theme.text }]}>
         {title}
       </Text>
       {children ? <Text style={[Type.body, styles.center, { color: theme.textSecondary }]}>{children}</Text> : null}
@@ -502,11 +505,11 @@ function buttonColors(theme: Palette, variant: ButtonVariant) {
     case 'primary':
       return { fg: theme.onPrimary, bg: theme.primary, border: theme.primary };
     case 'secondary':
-      return { fg: theme.text, bg: 'transparent', border: theme.textSecondary };
+      return { fg: theme.text, bg: theme.surface, border: theme.fieldLine };
     case 'danger':
-      return { fg: theme.danger, bg: 'transparent', border: theme.danger };
+      return { fg: theme.danger, bg: theme.dangerSoft, border: theme.dangerSoft };
     case 'link':
-      return { fg: theme.text, bg: 'transparent', border: 'transparent' };
+      return { fg: theme.accent, bg: 'transparent', border: 'transparent' };
   }
 }
 
@@ -552,14 +555,13 @@ export function Button({
       style={[
         styles.button,
         { backgroundColor: c.bg, borderColor: c.border },
-        variant === 'primary' && styles.raised,
         compact && styles.compact,
         grow && styles.grow,
         variant === 'link' && styles.link,
         inactive && styles.inactive,
       ]}>
       {loading ? <ActivityIndicator color={c.fg} /> : null}
-      <Text style={[Type.body, { color: c.fg }]}>{title}</Text>
+      <Text style={[Type.body, styles.buttonLabel, { color: c.fg }]}>{title}</Text>
       {arrow && !loading ? <Icon name="forward" size={18} color={c.fg} /> : null}
     </Tap>
   );
@@ -582,7 +584,7 @@ export function Field({
       <View
         style={[
           styles.inputBox,
-          { backgroundColor: theme.surface, borderColor: error ? theme.danger : focused ? theme.accent : theme.line },
+          { backgroundColor: theme.surface, borderColor: error ? theme.danger : focused ? theme.accent : theme.fieldLine },
         ]}>
         <TextInput
           accessibilityLabel={label}
@@ -612,7 +614,7 @@ export function Field({
       </View>
       {error || max ? (
         <View style={styles.fieldFoot}>
-          {error ? <Text style={[Type.meta, styles.fill, { color: theme.danger }]}>{error}</Text> : <View />}
+          {error ? <Text accessibilityLiveRegion="polite" style={[Type.meta, styles.fill, { color: theme.danger }]}>{error}</Text> : <View />}
           {max ? (
             <Text style={[Type.meta, { color: value.length > max ? theme.danger : theme.textSecondary }]}>
               {value.length}/{max}
@@ -634,13 +636,15 @@ export function Loading() {
   }, [opacity]);
   const breathe = useAnimatedStyle(() => ({ opacity: opacity.value }));
   return (
-    <View style={[styles.loading, { backgroundColor: theme.background, paddingTop: insets.top + Spacing.two }]}>
-      <TestnetBanner />
-      <Animated.View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={[styles.skeletons, breathe]}>
-        {[28, 150, 96, 52].map((height) => (
-          <View key={height} style={{ height, borderRadius: Radius.card, backgroundColor: theme.accentSoft }} />
-        ))}
-      </Animated.View>
+    <View style={[styles.fill, { backgroundColor: theme.background, paddingTop: insets.top + Spacing.two }]}>
+      <View style={styles.loading}>
+        <TestnetBanner />
+        <Animated.View accessible accessibilityLabel="Loading" accessibilityRole="progressbar" style={[styles.skeletons, breathe]}>
+          {[28, 150, 96, 52].map((height) => (
+            <View key={height} style={{ width: height === 28 ? '48%' : '100%', height, borderRadius: Radius.card, backgroundColor: theme.accentSoft }} />
+          ))}
+        </Animated.View>
+      </View>
     </View>
   );
 }
@@ -648,30 +652,32 @@ export function Loading() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   flexGap: { flex: 1, gap: 2 },
-  featured: { boxShadow: '0px 4px 10px rgba(18, 56, 35, 0.16)', borderTopWidth: 2 },
   center: { textAlign: 'center' },
-  screen: { paddingHorizontal: Spacing.page, paddingTop: Spacing.three, paddingBottom: Spacing.six, gap: Spacing.three },
-  footer: { paddingHorizontal: Spacing.page, paddingTop: Spacing.three, gap: Spacing.two },
-  testnet: { borderRadius: Radius.small, paddingVertical: Spacing.one, paddingHorizontal: Spacing.three, alignItems: 'center' },
-  pageTitle: { gap: Spacing.one, marginTop: Spacing.one },
-  brandBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  avatar: { alignItems: 'center', justifyContent: 'center' },
-  card: { borderWidth: 1, borderRadius: Radius.card, padding: Spacing.three + 2, gap: Spacing.three },
+  screen: { width: '100%', maxWidth: 660, alignSelf: 'center', paddingTop: Spacing.four, paddingBottom: Spacing.six, gap: Spacing.four },
+  footer: { width: '100%', maxWidth: 660, alignSelf: 'center', borderTopWidth: 1, paddingTop: Spacing.three, gap: Spacing.two },
+  testnet: { flexDirection: 'row', gap: 6, borderRadius: 8, paddingVertical: 6, paddingHorizontal: Spacing.two + 2, alignItems: 'center' },
+  pageTitle: { gap: Spacing.two, marginVertical: Spacing.one },
+  brandBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, gap: Spacing.three },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + 2, flexShrink: 1 },
+  brandMark: { width: 40, height: 40, borderRadius: Radius.small, alignItems: 'center', justifyContent: 'center' },
+  wordmark: { fontSize: 24, lineHeight: 28, fontWeight: '800', letterSpacing: -0.9, flexShrink: 1 },
+  avatar: { alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  card: { borderWidth: 1, borderRadius: Radius.card, padding: Spacing.four, gap: Spacing.three },
   amountCard: {
     borderWidth: 1,
-    borderRadius: Radius.card,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three + 2,
-    gap: Spacing.one,
+    borderRadius: 28,
+    paddingHorizontal: Spacing.page,
+    paddingVertical: Spacing.page,
+    gap: Spacing.two,
     overflow: 'hidden',
-    boxShadow: '0px 5px 15px rgba(18, 56, 35, 0.27)',
   },
-  contours: { position: 'absolute', right: 0, bottom: 0, width: 142, height: 170 },
-  cardLink: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, alignSelf: 'flex-start' },
+  contours: { position: 'absolute', right: 0, bottom: 0, width: 172, height: 206, opacity: 0.52 },
+  amountHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  amount: { fontVariant: ['tabular-nums'] },
+  cardLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, minHeight: 48, borderTopWidth: 1, marginTop: Spacing.two },
   inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two },
   project: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  cover: { width: 72, height: 72, borderRadius: Radius.small, alignItems: 'center', justifyContent: 'center' },
+  cover: { width: 56, height: 56, borderRadius: Radius.small, alignItems: 'center', justifyContent: 'center' },
   details: { borderWidth: 1, borderRadius: Radius.card, paddingHorizontal: Spacing.three + 2, paddingVertical: Spacing.two },
   detailStacked: { gap: 2, paddingVertical: 5 },
   detailInline: {
@@ -682,39 +688,41 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingVertical: Spacing.two,
   },
+  detailLabel: { maxWidth: '48%', flexShrink: 1 },
   valueRight: { flexShrink: 1, textAlign: 'right' },
   bannerStrip: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center', borderRadius: Radius.small, paddingHorizontal: 10, paddingVertical: Spacing.two },
-  hero: { alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.five },
-  heroArt: { width: 112, height: 112, borderRadius: 56, alignItems: 'center', justifyContent: 'center' },
+  hero: { alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.six, paddingHorizontal: Spacing.four },
+  heroArt: { width: 76, height: 76, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.one },
   checkRow: { flexDirection: 'row', gap: Spacing.three, alignItems: 'center', minHeight: 44, paddingVertical: Spacing.one },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 56 },
   listRowCard: { borderWidth: 1, borderRadius: Radius.button, padding: Spacing.three },
-  rowIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  rowIcon: { width: 42, height: 42, borderRadius: Radius.small, alignItems: 'center', justifyContent: 'center' },
   rowEnd: { alignItems: 'flex-end', gap: 2 },
   heading: { marginTop: Spacing.three },
   pill: { alignSelf: 'flex-start', borderRadius: Radius.button, paddingHorizontal: 10, paddingVertical: Spacing.one },
   notice: { flexDirection: 'row', gap: Spacing.three, borderRadius: Radius.small, padding: Spacing.three + 2, alignItems: 'flex-start' },
   button: {
-    minHeight: 52,
+    minHeight: 54,
     borderWidth: 1,
     borderRadius: Radius.button,
     paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.two,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.two,
   },
-  raised: { boxShadow: '0px 3px 8px rgba(55, 74, 19, 0.11)' },
+  buttonLabel: { textAlign: 'center', flexShrink: 1, fontWeight: '700' },
   compact: { minHeight: 48, paddingHorizontal: Spacing.three, alignSelf: 'center' },
   grow: { flex: 1, paddingHorizontal: Spacing.two },
   link: { minHeight: 48 },
   inactive: { opacity: 0.5 },
   field: { gap: 6 },
   inputBox: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: Radius.small },
-  input: { flex: 1, minHeight: 48, paddingHorizontal: Spacing.three },
+  input: { flex: 1, minHeight: 52, paddingHorizontal: Spacing.three },
   multiline: { minHeight: 110, paddingTop: Spacing.three, textAlignVertical: 'top' },
   reveal: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   fieldFoot: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two },
-  loading: { flex: 1, paddingHorizontal: Spacing.page, gap: Spacing.three },
+  loading: { flex: 1, width: '100%', maxWidth: 660, alignSelf: 'center', paddingHorizontal: Spacing.page, gap: Spacing.four },
   skeletons: { gap: Spacing.three },
 });

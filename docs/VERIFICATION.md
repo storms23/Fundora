@@ -1,6 +1,6 @@
 # Verification and completion evidence
 
-Status: Next.js/Supabase is the product path after Phase 10 cutover (`django-final`). Preview is live. Phase 11 A1–A10 live Testnet rehearsal is authorized but Freighter SUBMIT→APPROVE→PAY remains NOT RUN (operator wallet required). See [PHASE10_CUTOVER_AND_PHASE11.md](implementation/PHASE10_CUTOVER_AND_PHASE11.md). Historical upstream example results in the [repository report](../ProofPay_Repository_Validation.md) are not ProofPay test results. The [system plan](../ProofPay_System_and_Implementation_Plan.md) remains authoritative.
+Android is the Fundora client. Next.js and Supabase serve its API. See the [Android release runbook](OPERATIONS.md#android-testnet-release) for configuration and [ADR-0005](decisions/0005-android-only.md) for the release gates. The historical checkpoints below describe their original snapshots.
 
 ## Task 1 implementation record — 16 November 2026
 
@@ -278,3 +278,11 @@ The local fundora/app-only branch integrates PR #14, the promotional site, invit
 ### Isolated SQL follow-up
 
 The isolated Supabase stack recovered. Its migration ledger contained 20261202090000. Re-running the SQL succeeded, preserved program and award row counts, and verified the five new RLS-enabled tables, nullable verifier, discard column, and partial unique award index. All seven pgTAP access checks passed. The hosted migration and database-backed application journeys are still open.
+
+## Android award brief and Guide
+
+15 December 2026, local changes based on 3a5819d. Mobile Jest passed 59 tests including watch ordering and held refunds. The web suite passed 263 tests including three Guide tests with mocked provider responses. Both TypeScript checks, mobile lint, focused web lint and the Android Expo bundle export passed. Device review was blocked at the Expo preview launch. Live OpenAI, database journeys, wallet signing and deployment were not exercised.
+
+## Award WASM release configuration
+
+Fetched the installed code from Stellar Testnet, recomputed its SHA-256, and inspected its exports, including the constructor, payment and lifetime extension. The contract source, manifest and lockfile match the recorded Task 2 build source in Git. Vercel production and the local production EAS build profile now pin the same public hash. A new Vercel deployment, Expo build, and phone signing rehearsal have not been verified.

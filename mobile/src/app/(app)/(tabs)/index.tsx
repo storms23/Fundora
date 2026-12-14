@@ -23,7 +23,7 @@ import { ROLE_NAME } from '@/screens/projects/labels';
 import { ActivityRow, IconTile } from '@/screens/projects/parts';
 import { useActivity, usePrograms } from '@/screens/projects/queries';
 import { MyInvitations } from '@/screens/onboarding/my-invitations';
-import { priorityAward } from '@/screens/projects/priority';
+import { Brief } from '@/screens/projects/brief';
 
 const IN_ESCROW = ['FUNDED', 'SUBMITTED', 'APPROVED', 'REJECTED'];
 const isDraft = (a: Award) => !a.last_confirmed_ledger && !a.unresolved_operation;
@@ -36,7 +36,7 @@ export default function ProjectsScreen() {
 
 function ProjectList() {
   const { user, reload } = useSession();
-  const awards = useAwards();
+  const awards = useAwards(true);
   const programs = usePrograms();
   const activity = useActivity();
   if (awards.isPending || programs.isPending || !user) return <Loading />;
@@ -53,7 +53,6 @@ function ProjectList() {
   const all = awards.data?.awards ?? [];
   const list = programs.data?.programs ?? [];
   const mine = all.filter((a) => a.my_roles.includes('RECIPIENT'));
-  const priority = priorityAward(mine);
   const awaitingAward = user.memberships.filter(
     (membership) => membership.role === 'RECIPIENT' && !mine.some((award) => award.program_id === membership.program_id),
   );
@@ -66,8 +65,6 @@ function ProjectList() {
 
   const title = (id: string) =>
     list.find((p) => p.id === id)?.title ?? user.memberships.find((m) => m.program_id === id)?.title ?? 'Project';
-  const sponsorName = (id: string) =>
-    list.find((p) => p.id === id)?.members.find((m) => m.role === 'SPONSOR')?.username ?? 'Your award';
   const amount = (a: Award) =>
     awards.data
       ? `${formatTestnetXlm(awards.data.amount_base_units)}${
@@ -109,23 +106,14 @@ function ProjectList() {
     <Screen top={brand} refreshing={refreshing} onRefresh={refresh}>
       <PageTitle title="Projects" subtitle={roles.join(' · ') || undefined} />
       {error ? <Notice tone="danger">{error.message}</Notice> : null}
-      {priority ? (
-        <>
-          <Heading flush>Up next</Heading>
-          <AwardCard
-            award={priority}
-            title={title(priority.program_id)}
-            subtitle={sponsorName(priority.program_id)}
-            amount={amount(priority)}
-            featured
-          />
-        </>
-      ) : null}
-      {mine.filter((award) => award.id !== priority?.id).map((award) => (
+      {!error ? <Brief awards={[...mine, ...sponsored]} title={title} /> : null}
+      {mine.length ? <Heading>My awards</Heading> : null}
+      {mine.map((award) => (
         <ListRow
           key={award.id}
           icon="note"
           title={title(award.program_id)}
+          value={amount(award)}
           subtitle={award.unresolved_operation ? 'Transaction awaiting confirmation' : awardStatus(award.status).label}
           onPress={() => router.push(`/awards/${award.id}`)}
         />
@@ -144,9 +132,13 @@ function ProjectList() {
       {sponsorIds.flatMap((programId) => {
         const owned = sponsored.filter((a) => a.program_id === programId);
         const counts = Object.entries(
-          owned.reduce<Record<string, number>>((acc, a) => ({ ...acc, [a.status]: (acc[a.status] ?? 0) + 1 }), {}),
+          owned.reduce<Record<string, number>>((acc, a) => {
+            const label = isDraft(a) ? 'draft' : awardStatus(a.status).label.toLowerCase();
+            acc[label] = (acc[label] ?? 0) + 1;
+            return acc;
+          }, {}),
         )
-          .map(([status, n]) => `${n} ${awardStatus(status).label.toLowerCase()}`)
+          .map(([status, n]) => `${n} ${status}`)
           .join(' · ');
         return [
           <Heading key={`h-${programId}`}>{title(programId)}</Heading>,
@@ -171,7 +163,6 @@ function ProjectList() {
               <AwardCard
                 key={a.id}
                 award={a}
-                title={title(programId)}
                 subtitle={a.recipient_username}
                 amount={amount(a)}
               />

@@ -38,12 +38,10 @@ const AMOUNT_LABEL: Record<string, string> = {
 export function Overview({
   data,
   can,
-  text,
   waiting,
 }: {
   data: AwardDetail;
   can: ReturnType<typeof allowedActions>;
-  text: string;
   waiting: boolean;
 }) {
   const { award, program, evidence, notes } = data;
@@ -163,7 +161,6 @@ export function Overview({
           { label: `Claim cutoff · ${timeLeft(program.claim_deadline)}`, value: formatDeadline(program.claim_deadline) },
         ]}
       />
-      <Body>{text}</Body>
     </Group>
   );
 }
@@ -205,8 +202,6 @@ export function Terms({ data }: { data: AwardDetail }) {
           <Details inline rows={[hold('Sponsor hold', award.sponsor_hold), hold('Verifier hold', award.verifier_hold)]} />
         </Group>
       ) : null}
-      <Heading>Requirement</Heading>
-      <Body>{program.requirements_text}</Body>
     </Group>
   );
 }

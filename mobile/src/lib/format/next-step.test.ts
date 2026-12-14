@@ -1,7 +1,7 @@
 import type { Award } from '@/lib/api/schemas';
 
 import { nextStep } from './next-step';
-import { priorityAward } from '@/screens/projects/priority';
+import { attentionQueue } from '@/screens/projects/priority';
 
 const member = (user_id: string, role: string) => ({ user_id, role, active: true, public_wallet: 'G' });
 const base: Award = {
@@ -27,16 +27,32 @@ const deadlines = { claim: '2026-12-01T00:00:00Z', review: '2026-12-08T00:00:00Z
 const before = Date.parse('2026-11-20T00:00:00Z');
 const at = (iso: string) => Date.parse(iso);
 
+test('guide leads with unresolved operations, then nearest deadlines, and keeps held payments out of release', () => {
+  const pay: Award = { ...base, deadlines, id: 'pay', status: 'APPROVED', my_roles: ['SPONSOR'] };
+  const pending = { ...pay, id: 'pending', unresolved_operation: true, my_open_operation: true, sponsor_hold: true };
+  const held = { ...pay, id: 'held', verifier_hold: true };
+  const evidence = { ...base, id: 'evidence', deadlines };
+  const done = { ...pay, id: 'paid', status: 'PAID' };
+  const queue = attentionQueue([pay, held, done, evidence, pending], before);
+  expect(queue.map((item) => item.award.id)).toEqual(['pending', 'evidence', 'pay', 'held']);
+  const watched = attentionQueue([pay, done, pending], before, ['paid', 'pay', 'inaccessible']);
+  expect(watched.map((item) => item.award.id)).toEqual(['pending', 'pay', 'paid']);
+  expect(queue[0].title).toBe('Check transaction');
+  expect(queue[3].title).toBe('Review hold');
+  expect(attentionQueue([held], at(deadlines.payout) + 1)[0].title).toBe('Check refund');
+  expect(attentionQueue([{ ...pay, verifier_sync_required: true }], before)).toHaveLength(0);
+});
+
 test('recipient home features the nearest actionable award and preserves pending outcomes', () => {
   const soon = { ...base, id: 'soon', deadlines };
   const later = { ...base, id: 'later', deadlines: { ...deadlines, claim: deadlines.review } };
   const paid = { ...soon, status: 'PAID' };
   const waiting = { ...soon, unresolved_operation: true };
   const resume = { ...waiting, id: 'my-operation', my_open_operation: true };
-  expect(priorityAward([paid, base, later, soon], before)).toBe(soon);
-  expect(priorityAward([paid, waiting], before)).toBeUndefined();
-  expect(priorityAward([soon, resume], before)).toBe(resume);
-  expect(priorityAward([soon], at(deadlines.claim) + 1)).toBeUndefined();
+  expect(attentionQueue([paid, base, later, soon], before)[0]?.award).toBe(soon);
+  expect(attentionQueue([paid, waiting], before)[0]?.award).toBeUndefined();
+  expect(attentionQueue([soon, resume], before)[0]?.award).toBe(resume);
+  expect(attentionQueue([soon], at(deadlines.claim) + 1)[0]?.award).toBeUndefined();
 });
 
 test('a funded recipient is asked for evidence until the submission deadline, inclusive', () => {

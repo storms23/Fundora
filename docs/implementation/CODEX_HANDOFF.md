@@ -17,7 +17,7 @@ Copy this into Codex (or open it in the **Proofpay-next** worktree). It records 
 | **Prior feature tip (committed)** | `feature/freighter-live-smoke` / commits through `724ba5c` (fee ceiling + expire-before-prepare) |
 | **Plan owner doc** | `docs/implementation/NEXTJS_SUPABASE_REBUILD_PLAN.md` |
 | **Hardening plan** | `docs/implementation/TESTABILITY_HARDENING_PLAN.md` |
-| **Live smoke resume** | `docs/implementation/FREIGHTER_SMOKE_RESUME.md` |
+| **Current Testnet release** | [Android release runbook](../OPERATIONS.md#android-testnet-release) |
 
 Read first: `AGENTS.md`, `docs/ENGINEERING_STANDARD.md`, then the four ProofPay authority docs. OpenSpec does not override them. **No subagent delegation unless the user asks.**
 
@@ -95,7 +95,7 @@ Committed baseline for Phases 5–8 + live prepare fixes: `361f1e1`, `e3450f1`, 
 Branch `feature/testability-hardening` contains checkpointed work including:
 
 - Hardening UI/API (`WalletPanel`, `ChainPreview`, `SmokeContext`, `primaryAction`, `opSession`, open-ops route, apply/reconcile/live/rpc, globals, AppShell, login doors, evidence CSP/`skip_storage` fallback, `http.requireSameOrigin` localhost↔127.0.0.1)
-- Docs: `TESTABILITY_HARDENING_PLAN.md`, `FREIGHTER_SMOKE_RESUME.md`, this handoff
+- Docs: `TESTABILITY_HARDENING_PLAN.md` and this handoff
 - Playwright: `playwright.config.ts`, `e2e/`
 - Do **not** commit `web/.next-e2e/`, `web/test-results/`, `.env.local`, or secrets
 
@@ -109,13 +109,9 @@ Branch `feature/testability-hardening` contains checkpointed work including:
 1. Commit/push `feature/testability-hardening` when user requests.
 2. Optionally merge/ff into `dev` when user requests (prior pattern: replace `dev` tip only with explicit instruction).
 
-### B. Resume live Freighter smoke (user must authorize Testnet submits)
-Follow `FREIGHTER_SMOKE_RESUME.md`:
-1. `demo-recipient-02` — evidence → Prepare submission → Freighter `GD4R2…`
-2. `demo-verifier` — review → Prepare approval → Freighter
-3. `demo-sponsor` — Prepare payment → Freighter `GC35R5…`
+### B. Current Testnet rehearsal
 
-Do **not** send Testnet txs without explicit user authorization in that session.
+Follow the [Android release runbook](../OPERATIONS.md#android-testnet-release).
 
 ### C. Later phases (each needs its own auth)
 | Next | Needs |

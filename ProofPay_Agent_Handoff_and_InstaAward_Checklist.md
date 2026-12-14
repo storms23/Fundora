@@ -23,7 +23,7 @@ The original PDF and ServicePass Markdown files remain background research. This
 | Trust | Recipient submits, verifier approves source evidence, sponsor separately releases; keys/users differ |
 | Privacy | Protected off-chain files; randomized evidence commitments and non-PII chain state |
 | Recovery | Unpaid deposit refundable to sponsor after cutoff even while held; no early unilateral funded withdrawal |
-| AI | Excluded from MVP; no AI-generated evidence automatically unlocks payment |
+| AI | Fundora Guide may select explanatory copy only. Human review and wallet authorization remain required |
 | Deployment | Local development, then explicit Testnet demo after authorization; no Mainnet |
 | Application | Private provisioned accounts and server-side scoped permissions; wallet signing for chain actions |
 

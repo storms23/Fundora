@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { Button, Heading, Loading, Notice, Screen } from '@/components/ui';
+import { Body, Button, Heading, Loading, Notice, Screen } from '@/components/ui';
 import { useAward } from '@/hooks/use-awards';
 import { formatDeadline } from '@/lib/format/date';
 import { nextStep, type ChainAction } from '@/lib/format/next-step';
@@ -10,6 +10,7 @@ import { remindBefore } from '@/lib/reminders';
 import { allowedActions } from '@/screens/award/actions';
 import { BackLink, EvidenceCard, LoadFailed } from '@/screens/award/parts';
 import { Cases, Notes, Transactions, useAwardCases } from '@/screens/award/records';
+import { AwardGuide } from '@/screens/award/guide';
 import { Overview, Terms } from '@/screens/award/overview';
 import { useWalletAddress } from '@/screens/wallet-card';
 
@@ -21,9 +22,10 @@ const when = (offer: boolean, title: string, run: () => void, chain?: boolean): 
 export default function AwardDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const queryClient = useQueryClient();
-  const { data, error, isPending, isRefetching, refetch } = useAward(id);
+  const { data, dataUpdatedAt, error, isPending, isRefetching, refetch } = useAward(id);
   const wallet = useWalletAddress();
   const cases = useAwardCases(id);
+  const [showTerms, setShowTerms] = useState(false);
   const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
 
   if (isPending) return <Loading />;
@@ -103,12 +105,14 @@ export default function AwardDetailScreen() {
       ? { label: 'submission', deadline: program.claim_deadline }
       : isVerifier && status === 'SUBMITTED'
         ? { label: 'review', deadline: program.review_deadline }
-        : null;
+        : award.my_roles.includes('SPONSOR') && !finished && award.last_confirmed_ledger && status !== 'CREATED'
+          ? { label: 'payout', deadline: program.payout_deadline }
+          : null;
   const remind = async () => {
     if (!reminder) return;
     setMessage(null);
     try {
-      const at = await remindBefore(id, reminder.label, `${program.title}: ${reminder.label} deadline`, reminder.deadline);
+      const at = await remindBefore(id, reminder.label, `Fundora - ${reminder.label} deadline`, reminder.deadline);
       setMessage({ tone: 'success', text: `Reminder set for ${formatDeadline(at.toISOString())}.` });
     } catch (e) {
       setMessage({ tone: 'danger', text: e instanceof Error ? e.message : 'Could not set the reminder.' });
@@ -127,7 +131,7 @@ export default function AwardDetailScreen() {
         </>
       }>
       <Stack.Screen options={{ title: program.title }} />
-      <Overview data={data} can={can} text={text} waiting={waiting} />
+      <Overview data={data} can={can} waiting={waiting} />
       {mismatch && blockedByWallet ? (
         <Notice tone="warning">
           Signing needs your award wallet {myWallet}
@@ -136,7 +140,15 @@ export default function AwardDetailScreen() {
       ) : null}
       {error ? <Notice tone="danger">{error.message}</Notice> : null}
 
-      <Terms data={data} />
+      <AwardGuide key={id} data={data} text={text} />
+      {reminder && Date.parse(reminder.deadline) > dataUpdatedAt + 86_400_000 ? (
+        <Button title={'Remind me 24h before ' + reminder.label} variant="secondary" onPress={remind} />
+      ) : null}
+      {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
+      <Heading>Completion requirement</Heading>
+      <Body>{program.requirements_text}</Body>
+      <Button title={showTerms ? 'Hide award terms' : 'View wallets, deadlines and holds'} variant="secondary" onPress={() => setShowTerms(!showTerms)} />
+      {showTerms ? <Terms data={data} /> : null}
 
       <Heading>Evidence</Heading>
       {evidence.length === 0 ? <Notice>No evidence uploaded yet.</Notice> : null}
@@ -148,14 +160,10 @@ export default function AwardDetailScreen() {
       <Cases awardId={id} />
       <Transactions awardId={id} roles={award.my_roles} />
 
-      <Heading>More actions</Heading>
+      {others.length ? <Heading>More actions</Heading> : null}
       {others.map((action) => (
         <Button key={action.title} title={action.title} variant="secondary" onPress={action.run} />
       ))}
-      {reminder ? (
-        <Button title={`Remind me a day before the ${reminder.label} deadline`} variant="secondary" onPress={remind} />
-      ) : null}
-      {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
       {can.deploy && !canDeploy ? <Notice tone="warning">Deployment needs an Android build with the approved contract code.</Notice> : null}
       {award.contract_id && award.my_roles.length > 0 && !award.unresolved_operation && !mismatch ? (
         <Button title="Extend contract storage" variant="secondary" onPress={sign('EXTEND_TTL')} />

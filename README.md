@@ -118,7 +118,7 @@ docs/brand/   Official Fundora logo
 | Preview alias | https://fundora-instaward.vercel.app |
 | Vercel project | `fundora` |
 | Network | Stellar Testnet |
-| Wallet verification | See the [verification matrix](docs/VERIFICATION.md) and [wallet rehearsal notes](docs/implementation/FREIGHTER_SMOKE_RESUME.md) for tested paths and open checks |
+| Wallet verification | See the [verification matrix](docs/VERIFICATION.md) and [Android Testnet release runbook](docs/OPERATIONS.md#android-testnet-release) for tested paths and open checks |
 | Product branding | Fundora |
 
 ---

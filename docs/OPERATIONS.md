@@ -1,6 +1,6 @@
 # Operations notes
 
-Status: updated 19 November 2026 after Fundora CI/CD and bounded self-heal. Preview is live; Freighter/Testnet submission for Phase 11 needs the operator at the wallet.
+The Android app serves all Fundora roles. The public site and mobile API run on Vercel.
 
 ## Local development (no cloud required)
 
@@ -52,7 +52,7 @@ What we do:
 - Cancel in-progress CI runs on the same PR/ref (`concurrency`).
 - Operator **Re-run failed jobs** once for infra flakes (runner outage, network). Do not treat product test failures as flakes.
 - Preview smoke detects a bad production deploy (non-200 on `/` or `/sponsors`). Smoke **does not** auto-revert or force-push.
-- Product reconcile: `POST /api/v1/cron/reconcile` with `Authorization: Bearer $CRON_SECRET` for stuck `SUBMITTED` / `UNKNOWN` / `SIGNED` ops after Phase 11 Freighter runs. CI must not call this against live Testnet without explicit authorization.
+- Product reconcile: `POST /api/v1/cron/reconcile` with `Authorization: Bearer $CRON_SECRET` for stuck `SUBMITTED` / `UNKNOWN` / `SIGNED` ops during an authorized Testnet rehearsal. CI must not call this against live Testnet without explicit authorization.
 
 What we do **not** do:
 
@@ -99,15 +99,19 @@ After CI has at least one green run on `main`:
 
 Branch protection cannot be fully expressed in repo files; an org/repo admin must click these settings.
 
-## Live Testnet (Phase 11)
+## Android Testnet release
 
-Local flags only when authorized:
+The Vercel production variable `STELLAR_WASM_HASH` and the production profile?s `EXPO_PUBLIC_AWARD_WASM_HASH` in [mobile/eas.json](../mobile/eas.json) use the same verified Testnet code hash.
 
-- `STELLAR_USE_FAKE_RPC=0`
-- `STELLAR_ALLOW_SUBMISSION=1`
-- `STELLAR_WASM_HASH=<installed award WASM hash>`
+```text
+bfc28602f0461cf447c72c44e31c70da9ca11965e66f51e3ec1d60be99db40d8
+```
 
-Freighter must sign recipient SUBMIT, verifier APPROVE, and sponsor PAY. See [FREIGHTER_SMOKE_RESUME.md](implementation/FREIGHTER_SMOKE_RESUME.md) and [PHASE10_CUTOVER_AND_PHASE11.md](implementation/PHASE10_CUTOVER_AND_PHASE11.md).
+The public hash can be shared with collaborators. The `production` EAS profile includes it, so a separate Expo dashboard entry is optional. Update Vercel and the EAS profile together if the approved contract changes. Vercel applies environment changes on a new deployment, and the Android build embeds its value at build time.
+
+For a rehearsal, verify the target Supabase migration `20261202090000_mobile_design` and use isolated Testnet data. Keep FakeRpc records separate from live Testnet records. Live RPC reads require `STELLAR_USE_FAKE_RPC=0`, the Testnet passphrase and a Testnet RPC endpoint. Set `STELLAR_ALLOW_SUBMISSION=1` only in an environment approved for real Testnet submissions.
+
+Use the enrolled Android wallets for sponsor funding, recipient submission, verifier approval and sponsor payment. Track results in [verification](VERIFICATION.md). See [the Android release decision](decisions/0005-android-only.md) for signed APK approval and publication.
 
 ## Secrets
 
@@ -120,5 +124,5 @@ Product Django packages were removed in Phase 10. Full restore: `git checkout dj
 ## Mobile app (Expo, added 19 Nov 2026)
 
 - Server switch: `MOBILE_BEARER_AUTH=1` enables cookie-less bearer requests and mobile login ([HTTP interfaces](HTTP_INTERFACES.md#mobile-app-access-19-nov-2026-adr-0002)). Set it to `0` to cut off every phone client immediately without a deploy of the app.
-- App setup, checks, EAS profiles and versioning: [mobile/README.md](../mobile/README.md). EAS project `@jasperngo890/fundora` is linked; no build, update, or store submission has been run.
+- App setup, checks, EAS profiles and versioning: [mobile/README.md](../mobile/README.md). EAS project `@jasperngo890/fundora` is linked. An Expo account with build access is required to start a cloud build.
 - Authorization still required for: EAS builds that consume plan credits beyond the free tier, store submission, and push notifications.

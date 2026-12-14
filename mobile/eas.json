@@ -24,6 +24,9 @@
       "channel": "production",
       "environment": "production",
       "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_AWARD_WASM_HASH": "bfc28602f0461cf447c72c44e31c70da9ca11965e66f51e3ec1d60be99db40d8"
+      },
       "android": {
         "buildType": "apk"
       }
