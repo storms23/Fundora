@@ -4,7 +4,7 @@
 
 **Goal:** Demonstrate a funded community project award paid exactly once after independent verification, with private evidence and recoverable unpaid Testnet funds.
 
-**Architecture:** One original Django web application plus a small browser wallet-signing bundle and one original Soroban contract type, deployed once per award. Application database holds private workflow/evidence; network-confirmed contract state controls funds. There is no custom RPC server, microservice mesh, AI service or pooled cross-award balance.
+**Architecture:** One original Django web application plus a small browser wallet-signing bundle and one original Soroban contract type, deployed once per award. Application database holds private workflow/evidence; network-confirmed contract state controls funds. There is no custom RPC server, microservice mesh or pooled cross-award balance.
 
 **Tech Stack:** Python 3.13; Django 5.2 LTS (5.2.19 baseline); `stellar-sdk==17.0.1`; PostgreSQL 17; server-rendered HTML/CSS; browser `@stellar/freighter-api` 6.0.1 (compatibility gate); Node 24 LTS for bundling only; Rust >=1.92 with Soroban SDK `=28.0.0` baseline and committed Cargo.lock. Versions are the proposed build baseline, not a claim that the app has been built.
 
@@ -14,7 +14,7 @@
 
 - Testnet only; native Testnet XLM via SAC; seven decimals; each award exactly 200,000,000 base units.
 - Per project, up to 10 recipients with one condition and one award contract per recipient. Project creation reuses an existing provisioned sponsor and independent verifier pair and their registered wallets. It creates the program and both memberships atomically. Funding remains a separate wallet action. No real recipients or money.
-- No AI, public signup, Mainnet, fiat cash-out, vouchers, fee sponsorship or stored wallet secrets.
+- Only the optional read-only [Fundora Guide](docs/HTTP_INTERFACES.md#fundora-guide) uses AI. No AI decisions, public signup, Mainnet, fiat cash-out, vouchers, fee sponsorship or stored wallet secrets.
 - Sponsor, verifier and recipient are distinct provisioned users and distinct classic G-addresses for each award. Only their wallet signatures authorize chain actions.
 - No arbitrary user-supplied RPC/file-fetch URLs or payout addresses. Constructor-bound payee/token/amount are immutable.
 - Private evidence and source records remain off-chain; every download checks award/program membership. No generic public media directory.

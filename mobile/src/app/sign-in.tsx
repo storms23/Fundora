@@ -29,10 +29,10 @@ export default function SignInScreen() {
     <Screen
       top={<AuthBar />}
       title="Sign in"
-      subtitle="Use your Fundora username and password."
+      subtitle="Welcome back. Pick up where you left off."
       footer={
         <>
-          <Button title="Sign in" onPress={submit} loading={busy} disabled={!username.trim() || !password} />
+          <Button title="Sign in" arrow onPress={submit} loading={busy} disabled={!username.trim() || !password} />
           <Button title="Have an invite code? Join" variant="link" onPress={() => router.push('/join')} />
         </>
       }>

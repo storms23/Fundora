@@ -16,7 +16,7 @@
 
 1. Optional: `vercel git connect` for push-deploy if GitHub app access to `storms23/ProofPay` is granted.
 2. Rotate the Supabase DB password if the URI was shared in chat (update Vercel `DATABASE_URL` after).
-3. Freighter live smoke still needs you at the keyboard — see [FREIGHTER_SMOKE_RESUME.md](FREIGHTER_SMOKE_RESUME.md).
+3. For the current Android rehearsal, use the [release runbook](../OPERATIONS.md#android-testnet-release).
 
 ## Phase 10 / 11
 

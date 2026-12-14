@@ -20,8 +20,8 @@ export default function AccountScreen() {
   if (user?.is_staff) roles.push('Fundora staff');
 
   return (
-    <Screen top={<BrandBar />} title="Account">
-      <Card>
+    <Screen top={<BrandBar />} title="Your account" subtitle="Your identity, projects, and wallet in one place.">
+      <Card featured>
         <View style={styles.identity}>
           <Avatar name={user?.username ?? ''} size={64} />
           <View style={styles.name}>
@@ -31,7 +31,7 @@ export default function AccountScreen() {
         </View>
       </Card>
       <MyInvitations />
-      <Heading>Projects and wallet</Heading>
+      <Heading>Your projects</Heading>
       {user?.memberships.map((m) => (
         <ListRow
           key={`${m.program_id}-${m.role}`}
@@ -41,13 +41,14 @@ export default function AccountScreen() {
           onPress={() => router.push(`/programs/${m.program_id}`)}
         />
       ))}
+      <Heading>Wallet</Heading>
       <ListRow
         icon="key"
         title="Testnet wallet"
         subtitle={address ? `${address.slice(0, 6)}…${address.slice(-6)}` : 'Not set up on this phone'}
         onPress={() => router.push('/wallet')}
       />
-      <Heading>More</Heading>
+      <Heading>Account settings</Heading>
       <ListRow icon="add" title="Enter an invite code" onPress={() => router.push('/invite/new')} />
       <ListRow icon="forward" title="Visit the Fundora website" onPress={() => WebBrowser.openBrowserAsync(config.webBaseUrl)} />
       <Button

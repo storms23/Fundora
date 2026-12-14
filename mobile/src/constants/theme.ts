@@ -2,31 +2,31 @@ import { Platform, useColorScheme } from 'react-native';
 
 import type { Tone } from '@/lib/format/status';
 
-// Light values are the Figma variables (color/*). Figma has no dark theme: dark keeps the same
-// evergreen and lime identity at AA contrast. `primary` and `card*` are identical in both.
+// The citron action color and evergreen money surface carry between light and dark modes.
 const shared = {
-  primary: '#b4ed45',
-  onPrimary: '#14251d',
-  cardGradient: 'linear-gradient(90deg, #205c41 0%, #103e2b 43%, #0a281d 100%)',
-  cardFallback: '#103e2b',
-  cardLine: '#2b8058',
-  onDark: '#f3fbef',
-  quietDark: '#ccedd3',
+  primary: '#d8f853',
+  onPrimary: '#101b16',
+  cardGradient: 'linear-gradient(115deg, #0b1812 8%, #132c1f 64%, #234733 100%)',
+  cardFallback: '#132c1f',
+  cardLine: '#34533f',
+  onDark: '#fafcf6',
+  quietDark: '#b9d2c1',
 } as const;
 
 export const Colors = {
   light: {
     ...shared,
-    background: '#faf8f2',
-    surface: '#fffdf8',
-    text: '#14251d',
-    textSecondary: '#4c5c52',
-    line: '#e0e6db',
-    accent: '#103e2b',
-    onAccent: '#ffffff',
-    accentSoft: '#e4f3e6',
-    coral: '#9a4a12',
-    coralSoft: '#fff0e7',
+    background: '#f8f7f1',
+    surface: '#fffefa',
+    text: '#101b16',
+    textSecondary: '#526258',
+    line: '#dce2d8',
+    fieldLine: '#839286',
+    accent: '#1d5137',
+    onAccent: '#fffefa',
+    accentSoft: '#e9efe3',
+    coral: '#814518',
+    coralSoft: '#f6edde',
     danger: '#a3261b',
     dangerSoft: '#fce9e6',
     warningSoft: '#fff3d1',
@@ -34,14 +34,15 @@ export const Colors = {
   },
   dark: {
     ...shared,
-    background: '#0e1a14',
-    surface: '#15241c',
-    text: '#eef5ea',
-    textSecondary: '#a7b9ac',
-    line: '#2a3d31',
-    accent: '#b9e8c4',
-    onAccent: '#0e1a14',
-    accentSoft: '#1d3427',
+    background: '#0e1712',
+    surface: '#17251d',
+    text: '#f3f6ed',
+    textSecondary: '#b3c3b8',
+    line: '#304237',
+    fieldLine: '#758e7e',
+    accent: '#bde9c6',
+    onAccent: '#0e1712',
+    accentSoft: '#25382d',
     coral: '#f7a07a',
     coralSoft: '#3a2a22',
     danger: '#ff9c90',
@@ -59,9 +60,10 @@ export function useTheme(): Palette {
 
 export function toneColors(theme: Palette, tone: Tone): { fg: string; bg: string } {
   switch (tone) {
-    case 'success':
     case 'progress':
       return { fg: theme.accent, bg: theme.accentSoft };
+    case 'success':
+      return { fg: theme.onPrimary, bg: theme.primary };
     case 'danger':
       return { fg: theme.danger, bg: theme.dangerSoft };
     case 'warning':
@@ -72,16 +74,18 @@ export function toneColors(theme: Palette, tone: Tone): { fg: string; bg: string
 }
 
 export const Spacing = { one: 4, two: 8, three: 12, four: 16, page: 20, five: 24, six: 32 } as const;
-export const Radius = { small: 12, button: 16, card: 20 } as const;
+export const Radius = { small: 12, button: 16, card: 24 } as const;
 
-/** Figma text styles (Fundora/*). Android's system font is Roboto, so no font files are bundled. */
+/** Native type with tight display spacing and tabular figures for financial amounts. */
 export const Type = {
-  amount: { fontSize: 36, lineHeight: 40, fontWeight: '700' },
-  title: { fontSize: 24, lineHeight: 32, fontWeight: '700' },
-  section: { fontSize: 20, lineHeight: 28, fontWeight: '700' },
+  display: { fontSize: 46, lineHeight: 48, fontWeight: '800', letterSpacing: -2 },
+  amount: { fontSize: 44, lineHeight: 50, fontWeight: '800', letterSpacing: -1.7 },
+  title: { fontSize: 32, lineHeight: 36, fontWeight: '800', letterSpacing: -1.1 },
+  section: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.35 },
   body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
-  label: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
-  meta: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
+  label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  meta: { fontSize: 12, lineHeight: 17, fontWeight: '500' },
+  eyebrow: { fontSize: 11, lineHeight: 16, fontWeight: '700', letterSpacing: 1.25, textTransform: 'uppercase' },
 } as const;
 
 export const Fonts = Platform.select({

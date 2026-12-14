@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-import { Body, BrandBar, Card, Heading, Hero, Loading, Notice, Pill, ProjectSummary, Screen, StatusPill } from '@/components/ui';
+import { BrandBar, Card, Heading, Hero, Loading, Notice, Pill, ProjectSummary, Screen, StatusPill } from '@/components/ui';
 import { useAwards } from '@/hooks/use-awards';
 import { MyInvitations } from '@/screens/onboarding/my-invitations';
 import { useSession } from '@/hooks/use-session';
@@ -8,10 +8,11 @@ import type { Award } from '@/lib/api/schemas';
 import { nextStep } from '@/lib/format/next-step';
 import { awardStatus } from '@/lib/format/status';
 import { shortDigest } from '@/screens/award/actions';
+import { Brief } from '@/screens/projects/brief';
 
 export default function ReviewsScreen() {
   const { user } = useSession();
-  const { data, error, isPending, isRefetching, refetch } = useAwards();
+  const { data, error, isPending, isRefetching, refetch } = useAwards(true);
   if (isPending) return <Loading />;
 
   const assigned = (data?.awards ?? []).filter((a) => a.my_roles.includes('VERIFIER'));
@@ -45,10 +46,8 @@ export default function ReviewsScreen() {
       onRefresh={refetch}>
       {error ? <Notice tone="danger">{error.message}</Notice> : null}
       <MyInvitations />
-      <Heading flush>Assigned reviews</Heading>
-      <Body muted>
-        Signed in as {user?.username}. Reviews assigned to you as an active verifier.
-      </Body>
+      {!error ? <Brief awards={assigned} title={(id) => user?.memberships.find((m) => m.program_id === id)?.title ?? 'Project'} /> : null}
+      {waiting.length ? <Heading>Evidence to check</Heading> : null}
       {!error && waiting.length === 0 ? (
         <Hero icon="reviews" tone="neutral" title="Nothing to review">
           Evidence appears here after the recipient&apos;s submission is confirmed.
