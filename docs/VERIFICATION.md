@@ -307,4 +307,14 @@ Expo build `43891821-ccc0-4c2e-9129-366660a5c544` produced the signed `com.fundo
 
 - Staff provisioned a sponsor, the sponsor changed the temporary password, and staff enabled program creation. An invited recipient resumed without the original code and gained membership after proving wallet ownership. The sponsor could export the program report, and the invited recipient was denied that export.
 - The sponsor deployed and funded a simulated award. The recipient uploaded and finalized a private PDF, and the assigned verifier downloaded the same bytes. An unrelated recipient received a 404. The verifier recorded an independent review, and the sponsor's simulated payment moved the award to `PAID`.
-- The signed Android app's authenticated walkthrough and accessibility checks remain open. The cached development APK failed to install on the rehearsal emulator, and the local development server launch was blocked by command policy. The Playwright results cover the backend used by the app. No hosted data or live transactions were used.
+- The isolated rehearsal used no hosted data and submitted no live transactions.
+
+### Signed Android walkthrough
+
+The version 3 signed APK authenticated all four roles on the Android 14 emulator using the existing hosted synthetic cohort. The recipient opened the project list and a draft award detail. The sponsor opened the demo project, saw ten draft awards, and reached the Invitations action. The verifier reached the empty Reviews queue. Staff reached Support and opened the account creation form. The device was signed out after the checks. The emulator walkthrough did not create accounts, upload evidence, change awards, or send transactions.
+
+At 200% text size, the recipient award remained labeled and the tab bar reflowed. The award title wrapped heavily. The staff screen retained its labeled controls, and TalkBack moved focus to Open account. The account creation form showed the raw `staff/accounts` route in its navigation header. Spoken output and full focus order remain unverified.
+
+## Android release phase 3 preflight
+
+Re-fetched the award WASM from Stellar Testnet and verified that its SHA-256 matched the production Android build profile. A read-only hosted query found zero draft awards with an open claim window and zero awards with a contract ID. A live signed-device rehearsal needs a fresh synthetic award on a submission-enabled Testnet backend. No submission setting was changed and no live transaction was sent.
