@@ -292,3 +292,19 @@ Fetched the installed code from Stellar Testnet, recomputed its SHA-256, and ins
 Resumed the existing Fundora Supabase project and saved local schema and data backups before applying `20261202090000_mobile_design`. Applied only that migration because the three earlier migrations were recorded under different timestamps in the hosted history. Verified the new migration record, all five new tables with row level security, the nullable verifier, and the draft discard column and index. Program and award counts remained 3 and 10.
 
 The public site and session API returned HTTP 200. Authenticated Android journeys and live Testnet signing were not exercised. OpenAI configuration remains deferred.
+
+## Android release phase 1
+
+Expo build `43891821-ccc0-4c2e-9129-366660a5c544` produced the signed `com.fundora.app` APK, version 0.1.0 (version code 3). Size 105,672,679 bytes. APK SHA-256 `f46f7ed006688a90ce318d6defed4654eb3e4ed78f00ae96cbfa5891b9e018c8`. Signing certificate SHA-256 `4c46fe161b67022d82bb308ac1a96e9730be4d53aabea847fd36289633db2efb`.
+
+- On a disposable Android 14 emulator, the signed APK installed and cold launched. The older signed Expo build `33573e43-f884-4db2-a6de-77f530d58e0c` (version code 1) upgraded to version code 3 using `adb install -r`. The original installation timestamp and camera permission were preserved. Version 3 launched with no reported crash in the smoke check.
+- At 200% font scale, the welcome, sign-in, password recovery and join screens exposed their labeled fields and actions. Android TalkBack 14.2 bound successfully and showed focus on the sign-in Testnet notice. Full spoken output, focus order, authenticated accessibility and physical-device performance remain open. The emulator cold launch measurements are smoke evidence only.
+- Phase 2 can start with the authenticated four-role walkthrough. Public APK distribution and live Testnet signing remain separate release gates.
+
+## Android release phase 2
+
+`npm --prefix web run test:isolated` passed all 7 Playwright tests and all 7 pgTAP access checks on a fresh local Supabase stack. The run used synthetic accounts and FakeRpc with live submission disabled.
+
+- Staff provisioned a sponsor, the sponsor changed the temporary password, and staff enabled program creation. An invited recipient resumed without the original code and gained membership after proving wallet ownership. The sponsor could export the program report, and the invited recipient was denied that export.
+- The sponsor deployed and funded a simulated award. The recipient uploaded and finalized a private PDF, and the assigned verifier downloaded the same bytes. An unrelated recipient received a 404. The verifier recorded an independent review, and the sponsor's simulated payment moved the award to `PAID`.
+- The signed Android app's authenticated walkthrough and accessibility checks remain open. The cached development APK failed to install on the rehearsal emulator, and the local development server launch was blocked by command policy. The Playwright results cover the backend used by the app. No hosted data or live transactions were used.
