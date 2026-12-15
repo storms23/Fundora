@@ -286,3 +286,9 @@ The isolated Supabase stack recovered. Its migration ledger contained 2026120209
 ## Award WASM release configuration
 
 Fetched the installed code from Stellar Testnet, recomputed its SHA-256, and inspected its exports, including the constructor, payment and lifetime extension. The contract source, manifest and lockfile match the recorded Task 2 build source in Git. Vercel production and the local production EAS build profile now pin the same public hash. A new Vercel deployment, Expo build, and phone signing rehearsal have not been verified.
+
+## Hosted mobile migration
+
+Resumed the existing Fundora Supabase project and saved local schema and data backups before applying `20261202090000_mobile_design`. Applied only that migration because the three earlier migrations were recorded under different timestamps in the hosted history. Verified the new migration record, all five new tables with row level security, the nullable verifier, and the draft discard column and index. Program and award counts remained 3 and 10.
+
+The public site and session API returned HTTP 200. Authenticated Android journeys and live Testnet signing were not exercised. OpenAI configuration remains deferred.
